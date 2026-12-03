@@ -132,6 +132,7 @@ th {
 .actions {
   display: flex;
   gap: 6px;
+  align-items: center;
 }
 
 .actions form {
@@ -147,6 +148,8 @@ th {
   background-color: #fff;
   font-size: 12px;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
 }
 
 .btn:hover {
@@ -173,13 +176,24 @@ th {
   color: #555;
 }
 
+.btn.edit {
+  border-color: #f29900;
+  color: #b06000;
+}
+
 .btn.delete {
   border-color: #888;
   color: #666;
   background-color: #f5f5f5;
 }
 
-/* 新規登録フォーム */
+.btn.cancel {
+  padding: 9px 16px;
+  font-size: 14px;
+  color: #555;
+}
+
+/* 新規登録・編集フォーム */
 .form-section {
   background-color: #fafafa;
   padding: 16px;
