@@ -11,23 +11,35 @@ ITEMS = [
 ]
 
 
+# ▼ 学生用画面（表示・貸出・返却のみ）
 @app.route("/")
 def index():
     return render_template("index.html", items=ITEMS)
 
 
-# ▼ PBL-03・04: ステータス切り替え処理（貸出・返却・メンテ・復旧）
+# ▼ 教師用画面（全操作・新規登録・削除が可能）
+@app.route("/admin")
+def admin():
+    return render_template("admin.html", items=ITEMS)
+
+
+# ▼ ステータス切り替え処理（学生画面・教師画面の両方から利用）
 @app.route("/status/<int:item_id>", methods=["POST"])
 def change_status(item_id):
     new_status = request.form.get("status")
+    redirect_to = request.form.get("redirect_to", "index")
+
     for item in ITEMS:
         if item["id"] == item_id and new_status in ["利用可能", "貸し出し中", "メンテナンス中"]:
             item["status"] = new_status
             break
+
+    if redirect_to == "admin":
+        return redirect(url_for("admin"))
     return redirect(url_for("index"))
 
 
-# ▼ PBL-05: 教室・機材の新規登録処理
+# ▼ 教室・機材の新規登録処理（教師画面から実行）
 @app.route("/add", methods=["POST"])
 def add_item():
     name = request.form.get("name", "").strip()
@@ -45,18 +57,15 @@ def add_item():
             "status": "利用可能",
             "note": note,
         })
-    return redirect(url_for("index"))
+    return redirect(url_for("admin"))
 
 
-# ▼ PBL-05: 教室・機材の削除処理
+# ▼ 教室・機材の削除処理（教師画面から実行）
 @app.route("/delete/<int:item_id>", methods=["POST"])
 def delete_item(item_id):
     global ITEMS
     ITEMS = [item for item in ITEMS if item["id"] != item_id]
-    return redirect(url_for("index"))
-
-
-# TODO: [PBL-02] 予約登録の処理（POST /reserve）をここに追加
+    return redirect(url_for("admin"))
 
 
 if __name__ == "__main__":
