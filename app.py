@@ -38,7 +38,19 @@ RESERVATIONS = [
 ]
 
 
-# ▼ 学生用画面（一覧・貸出返却・予約登録・予約一覧）
+def is_ten_minute_step(time_str):
+    """HH:MM形式の時刻が10分単位かどうかを判定する"""
+    try:
+        parts = time_str.split(":")
+        if len(parts) != 2:
+            return False
+        minute = int(parts[1])
+        return minute % 10 == 0
+    except ValueError:
+        return False
+
+
+# ▼ 学生用画面（空き状況確認・予約登録・予約一覧のみ）
 @app.route("/")
 def index():
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
@@ -75,26 +87,22 @@ def admin():
     return render_template("admin.html", items=ITEMS, reservations=sorted_reservations)
 
 
-# ▼ ステータス切り替え処理
+# ▼ ステータス切り替え処理（教師画面専用・ログイン必須）
 @app.route("/status/<int:item_id>", methods=["POST"])
 def change_status(item_id):
-    new_status = request.form.get("status")
-    redirect_to = request.form.get("redirect_to", "index")
-
-    if (redirect_to == "admin" or new_status == "メンテナンス中") and not session.get("is_admin"):
+    if not session.get("is_admin"):
         return redirect(url_for("login"))
 
+    new_status = request.form.get("status")
     for item in ITEMS:
         if item["id"] == item_id and new_status in ["利用可能", "貸し出し中", "メンテナンス中"]:
             item["status"] = new_status
             break
 
-    if redirect_to == "admin":
-        return redirect(url_for("admin"))
-    return redirect(url_for("index"))
+    return redirect(url_for("admin"))
 
 
-# ▼ PBL-02: 日時指定の予約登録処理（重複予約防止付き）
+# ▼ 日時指定の予約登録処理（10分単位・重複予約防止付き）
 @app.route("/reserve", methods=["POST"])
 def add_reservation():
     item_id_str = request.form.get("item_id", "")
@@ -105,6 +113,10 @@ def add_reservation():
 
     if not (item_id_str and user_name and date and start_time and end_time):
         flash("すべての項目を入力してください。", "error")
+        return redirect(url_for("index"))
+
+    if not (is_ten_minute_step(start_time) and is_ten_minute_step(end_time)):
+        flash("予約時間は10分単位（00分、10分、20分、30分、40分、50分）で指定してください。", "error")
         return redirect(url_for("index"))
 
     if start_time >= end_time:
@@ -147,21 +159,16 @@ def add_reservation():
     return redirect(url_for("index"))
 
 
-# ▼ PBL-02: 予約の取り消し処理
+# ▼ 予約の取り消し処理（教師画面専用・ログイン必須）
 @app.route("/reserve/delete/<int:res_id>", methods=["POST"])
 def delete_reservation(res_id):
-    global RESERVATIONS
-    redirect_to = request.form.get("redirect_to", "index")
-
-    if redirect_to == "admin" and not session.get("is_admin"):
+    if not session.get("is_admin"):
         return redirect(url_for("login"))
 
+    global RESERVATIONS
     RESERVATIONS = [r for r in RESERVATIONS if r["id"] != res_id]
     flash("予約を取り消しました。", "success")
-
-    if redirect_to == "admin":
-        return redirect(url_for("admin"))
-    return redirect(url_for("index"))
+    return redirect(url_for("admin"))
 
 
 # ▼ 教室・機材の新規登録処理（ログイン必須）
