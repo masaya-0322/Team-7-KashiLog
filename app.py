@@ -1,6 +1,10 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, session
 
 app = Flask(__name__)
+app.secret_key = "kashilog-secret-key"  # セッション管理用の秘密鍵
+
+# 教師用画面のログインパスワード（好きな文字列に変更OK）
+ADMIN_PASSWORD = "admin123"
 
 # 仮データ（後でSQLiteデータベースに置き換える）
 ITEMS = [
@@ -11,23 +15,50 @@ ITEMS = [
 ]
 
 
-# ▼ 学生用画面（表示・貸出・返却のみ）
+# ▼ 学生用画面（ログイン不要・表示と貸出/返却のみ）
 @app.route("/")
 def index():
     return render_template("index.html", items=ITEMS)
 
 
-# ▼ 教師用画面（全操作・新規登録・削除が可能）
+# ▼ 教師用ログイン画面・認証処理
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        if password == ADMIN_PASSWORD:
+            session["is_admin"] = True
+            return redirect(url_for("admin"))
+        else:
+            error = "パスワードが違います"
+    return render_template("login.html", error=error)
+
+
+# ▼ ログアウト処理
+@app.route("/logout")
+def logout():
+    session.pop("is_admin", None)
+    return redirect(url_for("index"))
+
+
+# ▼ 教師用画面（ログイン必須）
 @app.route("/admin")
 def admin():
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
     return render_template("admin.html", items=ITEMS)
 
 
-# ▼ ステータス切り替え処理（学生画面・教師画面の両方から利用）
+# ▼ ステータス切り替え処理
 @app.route("/status/<int:item_id>", methods=["POST"])
 def change_status(item_id):
     new_status = request.form.get("status")
     redirect_to = request.form.get("redirect_to", "index")
+
+    # 教師画面からの操作やメンテ切替はログイン必須にする
+    if (redirect_to == "admin" or new_status == "メンテナンス中") and not session.get("is_admin"):
+        return redirect(url_for("login"))
 
     for item in ITEMS:
         if item["id"] == item_id and new_status in ["利用可能", "貸し出し中", "メンテナンス中"]:
@@ -39,9 +70,12 @@ def change_status(item_id):
     return redirect(url_for("index"))
 
 
-# ▼ 教室・機材の新規登録処理（教師画面から実行）
+# ▼ 教室・機材の新規登録処理（ログイン必須）
 @app.route("/add", methods=["POST"])
 def add_item():
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
+
     name = request.form.get("name", "").strip()
     category = request.form.get("category", "").strip()
     asset_code = request.form.get("asset_code", "").strip()
@@ -60,9 +94,12 @@ def add_item():
     return redirect(url_for("admin"))
 
 
-# ▼ 教室・機材の削除処理（教師画面から実行）
+# ▼ 教室・機材の削除処理（ログイン必須）
 @app.route("/delete/<int:item_id>", methods=["POST"])
 def delete_item(item_id):
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
+
     global ITEMS
     ITEMS = [item for item in ITEMS if item["id"] != item_id]
     return redirect(url_for("admin"))
