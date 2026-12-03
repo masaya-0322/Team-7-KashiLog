@@ -11,7 +11,7 @@
     <header class="header-flex">
       <div>
         <h1>KashiLog（カシログ）</h1>
-        <p>教室・機材の空き状況確認・貸し出し・予約</p>
+        <p>教室・機材の空き状況確認と利用予約</p>
       </div>
       <nav class="mode-switch">
         <span class="mode-badge student">学生モード</span>
@@ -27,7 +27,7 @@
       {% endif %}
     {% endwith %}
 
-    <!-- ▼ 教室・機材一覧 -->
+    <!-- ▼ 教室・機材一覧（学生は空き状況の確認のみ） -->
     <section>
       <h2>教室・機材一覧</h2>
       <table>
@@ -38,7 +38,6 @@
             <th>カテゴリ</th>
             <th>ステータス</th>
             <th>備考</th>
-            <th>操作</th>
           </tr>
         </thead>
         <tbody>
@@ -57,25 +56,13 @@
               {% endif %}
             </td>
             <td>{{ item.note }}</td>
-            <td class="actions">
-              <form action="/status/{{ item.id }}" method="post">
-                <input type="hidden" name="redirect_to" value="index">
-                {% if item.status == "利用可能" %}
-                  <button type="submit" name="status" value="貸し出し中" class="btn rent">貸出</button>
-                {% elif item.status == "貸し出し中" %}
-                  <button type="submit" name="status" value="利用可能" class="btn return">返却</button>
-                {% else %}
-                  <span class="disabled-text">利用不可</span>
-                {% endif %}
-              </form>
-            </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </section>
 
-    <!-- ▼ PBL-02: 日時指定の予約登録フォーム -->
+    <!-- ▼ 日時指定の予約登録フォーム（10分単位） -->
     <section class="form-section">
       <h2>利用予約の登録</h2>
       <form action="/reserve" method="post" class="add-form">
@@ -101,19 +88,19 @@
             <input type="date" name="date" required>
           </label>
           <label>
-            開始時刻（必須）
-            <input type="time" name="start_time" required>
+            開始時刻・10分単位（必須）
+            <input type="time" name="start_time" step="600" required>
           </label>
           <label>
-            終了時刻（必須）
-            <input type="time" name="end_time" required>
+            終了時刻・10分単位（必須）
+            <input type="time" name="end_time" step="600" required>
           </label>
           <button type="submit" class="btn submit">予約する</button>
         </div>
       </form>
     </section>
 
-    <!-- ▼ PBL-02: 現在の予約一覧 -->
+    <!-- ▼ 現在の予約一覧（学生は閲覧のみ） -->
     <section>
       <h2>現在の予約一覧</h2>
       {% if reservations %}
@@ -125,7 +112,6 @@
               <th>管理番号</th>
               <th>名称</th>
               <th>利用者名</th>
-              <th>操作</th>
             </tr>
           </thead>
           <tbody>
@@ -136,12 +122,6 @@
               <td>{{ r.asset_code }}</td>
               <td>{{ r.item_name }}</td>
               <td>{{ r.user_name }}</td>
-              <td class="actions">
-                <form action="/reserve/delete/{{ r.id }}" method="post" onsubmit="return confirm('この予約を取り消しますか？');">
-                  <input type="hidden" name="redirect_to" value="index">
-                  <button type="submit" class="btn delete">取消</button>
-                </form>
-              </td>
             </tr>
             {% endfor %}
           </tbody>
