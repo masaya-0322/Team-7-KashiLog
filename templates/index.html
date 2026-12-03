@@ -66,6 +66,76 @@
 
     <!-- TODO: [PBL-02] ここに「予約登録フォーム」と「予約一覧」を追加 -->
 
+    <!-- ▼ PBL-02：予約登録フォーム -->
+    <section class="reservation-section">
+      <h2>教室・機材の予約</h2>
+
+      <form action="/reserve" method="post" class="reservation-form">
+
+        <label>
+          教室・機材
+          <select name="item_id" required>
+            <option value="">選択してください</option>
+            {% for item in items %}
+            <option value="{{ item.id }}">{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          予約日
+          <input type="date" name="reserve_date" required>
+        </label>
+
+        <div class="reservation-time">
+          <label>
+            開始時間
+            <input type="time" name="start_time" required>
+          </label>
+
+          <label>
+            終了時間
+            <input type="time" name="end_time" required>
+          </label>
+        </div>
+
+        <button type="submit" class="btn submit">
+          予約する
+        </button>
+      </form>
+    </section>
+
+    <!-- ▼ PBL-02：予約一覧 -->
+    <section class="reservation-list">
+      <h2>予約一覧</h2>
+
+      {% if reservations %}
+      <table>
+        <thead>
+          <tr>
+            <th>教室・機材</th>
+            <th>予約日</th>
+            <th>開始時間</th>
+            <th>終了時間</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reservation in reservations %}
+          <tr>
+            <td>{{ reservation.item_name }}</td>
+            <td>{{ reservation.reserve_date }}</td>
+            <td>{{ reservation.start_time }}</td>
+            <td>{{ reservation.end_time }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>現在、予約はありません。</p>
+      {% endif %}
+    </section>
+
+
     <!-- ▼ PBL-05: 教室・機材の新規登録フォーム -->
     <section class="form-section">
       <h2>教室・機材の新規登録</h2>

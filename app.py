@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, url_for
+from datetime import datetime
 
 app = Flask(__name__)
 
@@ -10,6 +11,8 @@ ITEMS = [
     {"id": 4, "name": "Zoom H6 レコーダー", "category": "収録機材", "asset_code": "REC-01", "status": "メンテナンス中", "note": "マイク端子点検中"},
 ]
 
+# PBL-02：予約データ
+RESERVATIONS = []
 
 @app.route("/")
 def index():
@@ -58,6 +61,52 @@ def delete_item(item_id):
 
 # TODO: [PBL-02] 予約登録の処理（POST /reserve）をここに追加
 
+# PBL-02：予約登録・重複予約防止
+@app.route("/reserve", methods=["POST"])
+def reserve():
+    item_id = request.form.get("item_id", type=int)
+    reserve_date = request.form.get("reserve_date")
+    start_time = request.form.get("start_time")
+    end_time = request.form.get("end_time")
+
+    # 選択された教室・機材を確認
+    item = next((item for item in ITEMS if item["id"] == item_id), None)
+
+    if item is None:
+        return "教室・機材が見つかりません。", 400
+
+    # 日付と時間を確認
+    try:
+        start = datetime.fromisoformat(f"{reserve_date}T{start_time}")
+        end = datetime.fromisoformat(f"{reserve_date}T{end_time}")
+    except (ValueError, TypeError):
+        return "日付または時間の入力が正しくありません。", 400
+
+    if start >= end:
+        return "終了時間は開始時間より後にしてください。", 400
+
+    # 同じ教室・機材の予約時間が重なっていないか確認
+    for reservation in RESERVATIONS:
+        if reservation["item_id"] == item_id:
+            existing_start = datetime.fromisoformat(reservation["start"])
+            existing_end = datetime.fromisoformat(reservation["end"])
+
+            if start < existing_end and end > existing_start:
+                return "この時間帯はすでに予約されています。", 400
+
+    # 予約を登録
+    RESERVATIONS.append({
+        "id": len(RESERVATIONS) + 1,
+        "item_id": item_id,
+        "item_name": item["name"],
+        "reserve_date": reserve_date,
+        "start_time": start_time,
+        "end_time": end_time,
+        "start": start.isoformat(),
+        "end": end.isoformat()
+    })
+
+    return redirect(url_for("index"))
 
 if __name__ == "__main__":
     app.run(debug=True)
