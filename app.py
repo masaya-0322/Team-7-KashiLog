@@ -27,8 +27,36 @@ def change_status(item_id):
     return redirect(url_for("index"))
 
 
+# ▼ PBL-05: 教室・機材の新規登録処理
+@app.route("/add", methods=["POST"])
+def add_item():
+    name = request.form.get("name", "").strip()
+    category = request.form.get("category", "").strip()
+    asset_code = request.form.get("asset_code", "").strip()
+    note = request.form.get("note", "").strip()
+
+    if name and category and asset_code:
+        next_id = max([item["id"] for item in ITEMS], default=0) + 1
+        ITEMS.append({
+            "id": next_id,
+            "name": name,
+            "category": category,
+            "asset_code": asset_code,
+            "status": "利用可能",
+            "note": note,
+        })
+    return redirect(url_for("index"))
+
+
+# ▼ PBL-05: 教室・機材の削除処理
+@app.route("/delete/<int:item_id>", methods=["POST"])
+def delete_item(item_id):
+    global ITEMS
+    ITEMS = [item for item in ITEMS if item["id"] != item_id]
+    return redirect(url_for("index"))
+
+
 # TODO: [PBL-02] 予約登録の処理（POST /reserve）をここに追加
-# TODO: [PBL-05] 機材の新規登録処理をここに追加
 
 
 if __name__ == "__main__":

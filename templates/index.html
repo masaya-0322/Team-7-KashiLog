@@ -13,7 +13,7 @@
       <p>教室・機材の空き状況と貸し出し管理</p>
     </header>
 
-    <!-- ▼ PBL-01・03・04: 教室・機材の一覧表示とステータス操作 -->
+    <!-- ▼ PBL-01・03・04・05: 教室・機材の一覧表示と操作 -->
     <section>
       <h2>教室・機材一覧</h2>
       <table>
@@ -54,6 +54,9 @@
                   <button type="submit" name="status" value="利用可能" class="btn recover">復旧</button>
                 {% endif %}
               </form>
+              <form action="/delete/{{ item.id }}" method="post" onsubmit="return confirm('「{{ item.name }}」を削除しますか？');">
+                <button type="submit" class="btn delete">削除</button>
+              </form>
             </td>
           </tr>
           {% endfor %}
@@ -63,7 +66,38 @@
 
     <!-- TODO: [PBL-02] ここに「予約登録フォーム」と「予約一覧」を追加 -->
 
-    <!-- TODO: [PBL-05] ここに「機材・教室の新規登録フォーム」を追加 -->
+    <!-- ▼ PBL-05: 教室・機材の新規登録フォーム -->
+    <section class="form-section">
+      <h2>教室・機材の新規登録</h2>
+      <form action="/add" method="post" class="add-form">
+        <div class="form-row">
+          <label>
+            管理番号（必須）
+            <input type="text" name="asset_code" placeholder="例: CAM-02" required>
+          </label>
+          <label>
+            名称（必須）
+            <input type="text" name="name" placeholder="例: Sony α7 IV" required>
+          </label>
+          <label>
+            カテゴリ（必須）
+            <select name="category" required>
+              <option value="教室">教室</option>
+              <option value="カメラ">カメラ</option>
+              <option value="PC">PC</option>
+              <option value="収録機材">収録機材</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="full-width">
+            備考
+            <input type="text" name="note" placeholder="例: 標準ズームレンズ付き">
+          </label>
+          <button type="submit" class="btn submit">登録する</button>
+        </div>
+      </form>
+    </section>
   </div>
 </body>
 </html>
