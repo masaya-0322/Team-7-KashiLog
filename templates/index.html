@@ -3,17 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KashiLog - 教室・機材貸し出し管理</title>
+  <title>KashiLog - 学生用画面</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <div class="container">
-    <header>
-      <h1>KashiLog（カシログ）</h1>
-      <p>教室・機材の空き状況と貸し出し管理</p>
+    <header class="header-flex">
+      <div>
+        <h1>KashiLog（カシログ）</h1>
+        <p>教室・機材の空き状況確認・貸し出し</p>
+      </div>
+      <nav class="mode-switch">
+        <span class="mode-badge student">学生モード</span>
+        <a href="/admin" class="switch-link">教師用（管理）画面へ →</a>
+      </nav>
     </header>
 
-    <!-- ▼ PBL-01・03・04・05: 教室・機材の一覧表示と操作 -->
     <section>
       <h2>教室・機材一覧</h2>
       <table>
@@ -45,58 +50,20 @@
             <td>{{ item.note }}</td>
             <td class="actions">
               <form action="/status/{{ item.id }}" method="post">
+                <input type="hidden" name="redirect_to" value="index">
                 {% if item.status == "利用可能" %}
                   <button type="submit" name="status" value="貸し出し中" class="btn rent">貸出</button>
-                  <button type="submit" name="status" value="メンテナンス中" class="btn maint">メンテ</button>
                 {% elif item.status == "貸し出し中" %}
                   <button type="submit" name="status" value="利用可能" class="btn return">返却</button>
                 {% else %}
-                  <button type="submit" name="status" value="利用可能" class="btn recover">復旧</button>
+                  <span class="disabled-text">利用不可</span>
                 {% endif %}
-              </form>
-              <form action="/delete/{{ item.id }}" method="post" onsubmit="return confirm('「{{ item.name }}」を削除しますか？');">
-                <button type="submit" class="btn delete">削除</button>
               </form>
             </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
-    </section>
-
-    <!-- TODO: [PBL-02] ここに「予約登録フォーム」と「予約一覧」を追加 -->
-
-    <!-- ▼ PBL-05: 教室・機材の新規登録フォーム -->
-    <section class="form-section">
-      <h2>教室・機材の新規登録</h2>
-      <form action="/add" method="post" class="add-form">
-        <div class="form-row">
-          <label>
-            管理番号（必須）
-            <input type="text" name="asset_code" placeholder="例: CAM-02" required>
-          </label>
-          <label>
-            名称（必須）
-            <input type="text" name="name" placeholder="例: Sony α7 IV" required>
-          </label>
-          <label>
-            カテゴリ（必須）
-            <select name="category" required>
-              <option value="教室">教室</option>
-              <option value="カメラ">カメラ</option>
-              <option value="PC">PC</option>
-              <option value="収録機材">収録機材</option>
-            </select>
-          </label>
-        </div>
-        <div class="form-row">
-          <label class="full-width">
-            備考
-            <input type="text" name="note" placeholder="例: 標準ズームレンズ付き">
-          </label>
-          <button type="submit" class="btn submit">登録する</button>
-        </div>
-      </form>
     </section>
   </div>
 </body>

@@ -21,6 +21,14 @@ header {
   padding-bottom: 12px;
 }
 
+.header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 header h1 {
   margin: 0 0 4px 0;
   font-size: 24px;
@@ -30,6 +38,41 @@ header p {
   margin: 0;
   color: #666;
   font-size: 14px;
+}
+
+/* モード表示・画面切り替えリンク */
+.mode-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mode-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.mode-badge.student {
+  background-color: #e8f0fe;
+  color: #1a73e8;
+}
+
+.mode-badge.admin {
+  background-color: #fce8e6;
+  color: #c5221f;
+}
+
+.switch-link {
+  font-size: 13px;
+  color: #1a73e8;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.switch-link:hover {
+  text-decoration: underline;
 }
 
 section {
@@ -78,6 +121,11 @@ th {
 .badge.maintenance {
   background-color: #fce8e6;
   color: #c5221f;
+}
+
+.disabled-text {
+  color: #999;
+  font-size: 12px;
 }
 
 /* 操作ボタン */
