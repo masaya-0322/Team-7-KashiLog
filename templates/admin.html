@@ -19,6 +19,14 @@
       </nav>
     </header>
 
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
     <section>
       <h2>教室・機材一覧（管理）</h2>
       <table>
@@ -69,6 +77,43 @@
           {% endfor %}
         </tbody>
       </table>
+    </section>
+
+    <section>
+      <h2>現在の予約一覧（管理）</h2>
+      {% if reservations %}
+        <table>
+          <thead>
+            <tr>
+              <th>利用日</th>
+              <th>時間帯</th>
+              <th>管理番号</th>
+              <th>名称</th>
+              <th>利用者名</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservations %}
+            <tr>
+              <td>{{ r.date }}</td>
+              <td>{{ r.start_time }} 〜 {{ r.end_time }}</td>
+              <td>{{ r.asset_code }}</td>
+              <td>{{ r.item_name }}</td>
+              <td>{{ r.user_name }}</td>
+              <td class="actions">
+                <form action="/reserve/delete/{{ r.id }}" method="post" onsubmit="return confirm('この予約を取り消しますか？');">
+                  <input type="hidden" name="redirect_to" value="admin">
+                  <button type="submit" class="btn delete">取消</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-text">現在登録されている予約はありません。</p>
+      {% endif %}
     </section>
 
     <section class="form-section">

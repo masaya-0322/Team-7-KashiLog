@@ -11,7 +11,7 @@
     <header class="header-flex">
       <div>
         <h1>KashiLog（カシログ）</h1>
-        <p>教室・機材の空き状況確認・貸し出し</p>
+        <p>教室・機材の空き状況確認・貸し出し・予約</p>
       </div>
       <nav class="mode-switch">
         <span class="mode-badge student">学生モード</span>
@@ -19,6 +19,15 @@
       </nav>
     </header>
 
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- ▼ 教室・機材一覧 -->
     <section>
       <h2>教室・機材一覧</h2>
       <table>
@@ -64,6 +73,82 @@
           {% endfor %}
         </tbody>
       </table>
+    </section>
+
+    <!-- ▼ PBL-02: 日時指定の予約登録フォーム -->
+    <section class="form-section">
+      <h2>利用予約の登録</h2>
+      <form action="/reserve" method="post" class="add-form">
+        <div class="form-row">
+          <label>
+            教室・機材（必須）
+            <select name="item_id" required>
+              {% for item in items %}
+                <option value="{{ item.id }}" {% if item.status == "メンテナンス中" %}disabled{% endif %}>
+                  [{{ item.asset_code }}] {{ item.name }}{% if item.status == "メンテナンス中" %}（メンテ中）{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            利用者名（必須）
+            <input type="text" name="user_name" placeholder="例: 山田 太郎" required>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            利用日（必須）
+            <input type="date" name="date" required>
+          </label>
+          <label>
+            開始時刻（必須）
+            <input type="time" name="start_time" required>
+          </label>
+          <label>
+            終了時刻（必須）
+            <input type="time" name="end_time" required>
+          </label>
+          <button type="submit" class="btn submit">予約する</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ▼ PBL-02: 現在の予約一覧 -->
+    <section>
+      <h2>現在の予約一覧</h2>
+      {% if reservations %}
+        <table>
+          <thead>
+            <tr>
+              <th>利用日</th>
+              <th>時間帯</th>
+              <th>管理番号</th>
+              <th>名称</th>
+              <th>利用者名</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservations %}
+            <tr>
+              <td>{{ r.date }}</td>
+              <td>{{ r.start_time }} 〜 {{ r.end_time }}</td>
+              <td>{{ r.asset_code }}</td>
+              <td>{{ r.item_name }}</td>
+              <td>{{ r.user_name }}</td>
+              <td class="actions">
+                <form action="/reserve/delete/{{ r.id }}" method="post" onsubmit="return confirm('この予約を取り消しますか？');">
+                  <input type="hidden" name="redirect_to" value="index">
+                  <button type="submit" class="btn delete">取消</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-text">現在登録されている予約はありません。</p>
+      {% endif %}
     </section>
   </div>
 </body>

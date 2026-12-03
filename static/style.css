@@ -40,6 +40,27 @@ header p {
   font-size: 14px;
 }
 
+/* 通知バナー（予約完了・重複エラー） */
+.alert {
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.alert.success {
+  background-color: #e6f4ea;
+  color: #137333;
+  border: 1px solid #ceead6;
+}
+
+.alert.error {
+  background-color: #fce8e6;
+  color: #c5221f;
+  border: 1px solid #f6aea9;
+}
+
 /* モード表示・画面切り替えリンク */
 .mode-switch {
   display: flex;
@@ -123,9 +144,10 @@ th {
   color: #c5221f;
 }
 
-.disabled-text {
-  color: #999;
-  font-size: 12px;
+.disabled-text,
+.empty-text {
+  color: #888;
+  font-size: 13px;
 }
 
 /* 操作ボタン */
@@ -193,7 +215,7 @@ th {
   color: #555;
 }
 
-/* 新規登録・編集フォーム */
+/* 新規登録・編集・予約フォーム */
 .form-section {
   background-color: #fafafa;
   padding: 16px;
@@ -221,7 +243,7 @@ th {
   font-size: 13px;
   font-weight: bold;
   flex: 1;
-  min-width: 160px;
+  min-width: 150px;
 }
 
 .form-row label.full-width {
