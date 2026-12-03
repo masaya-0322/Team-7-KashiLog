@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KashiLog - 教室・機材貸し出し管理</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>KashiLog（カシログ）</h1>
+      <p>教室・機材の空き状況と貸し出し管理</p>
+    </header>
+
+    <!-- ▼ PBL-01: 教室・機材の一覧表示 -->
+    <section>
+      <h2>教室・機材一覧</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>管理番号</th>
+            <th>名称</th>
+            <th>カテゴリ</th>
+            <th>ステータス</th>
+            <th>備考</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>{{ item.asset_code }}</td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.category }}</td>
+            <td>
+              {% if item.status == "利用可能" %}
+                <span class="badge available">利用可能</span>
+              {% elif item.status == "貸し出し中" %}
+                <span class="badge rented">貸し出し中</span>
+              {% else %}
+                <span class="badge maintenance">メンテナンス中</span>
+              {% endif %}
+            </td>
+            <td>{{ item.note }}</td>
+            <td>
+              <!-- TODO: [PBL-03・04] ここに「貸出」「返却」「メンテ」ボタンを追加 -->
+              -
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TODO: [PBL-02] ここに「予約登録フォーム」と「予約一覧」を追加 -->
+
+    <!-- TODO: [PBL-05] ここに「機材・教室の新規登録フォーム」を追加 -->
+  </div>
+</body>
+</html>
