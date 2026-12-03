@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KashiLog - 教室・機材の編集</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <header class="header-flex">
+      <div>
+        <h1>教室・機材の編集</h1>
+        <p>登録済みの管理番号・名称・カテゴリ・備考を変更します</p>
+      </div>
+      <nav class="mode-switch">
+        <span class="mode-badge admin">教師（管理）モード</span>
+        <a href="/admin" class="switch-link">← 一覧に戻る</a>
+      </nav>
+    </header>
+
+    <section class="form-section">
+      <form action="/edit/{{ item.id }}" method="post" class="add-form">
+        <div class="form-row">
+          <label>
+            管理番号（必須）
+            <input type="text" name="asset_code" value="{{ item.asset_code }}" required>
+          </label>
+          <label>
+            名称（必須）
+            <input type="text" name="name" value="{{ item.name }}" required>
+          </label>
+          <label>
+            カテゴリ（必須）
+            <select name="category" required>
+              <option value="教室" {% if item.category == "教室" %}selected{% endif %}>教室</option>
+              <option value="カメラ" {% if item.category == "カメラ" %}selected{% endif %}>カメラ</option>
+              <option value="PC" {% if item.category == "PC" %}selected{% endif %}>PC</option>
+              <option value="収録機材" {% if item.category == "収録機材" %}selected{% endif %}>収録機材</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="full-width">
+            備考
+            <input type="text" name="note" value="{{ item.note }}">
+          </label>
+          <button type="submit" class="btn submit">保存する</button>
+          <a href="/admin" class="btn cancel">キャンセル</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

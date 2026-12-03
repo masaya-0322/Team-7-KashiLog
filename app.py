@@ -1,9 +1,8 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 
 app = Flask(__name__)
-app.secret_key = "kashilog-secret-key"  # セッション管理用の秘密鍵
+app.secret_key = "kashilog-secret-key"
 
-# 教師用画面のログインパスワード（好きな文字列に変更OK）
 ADMIN_PASSWORD = "admin123"
 
 # 仮データ（後でSQLiteデータベースに置き換える）
@@ -56,7 +55,6 @@ def change_status(item_id):
     new_status = request.form.get("status")
     redirect_to = request.form.get("redirect_to", "index")
 
-    # 教師画面からの操作やメンテ切替はログイン必須にする
     if (redirect_to == "admin" or new_status == "メンテナンス中") and not session.get("is_admin"):
         return redirect(url_for("login"))
 
@@ -92,6 +90,32 @@ def add_item():
             "note": note,
         })
     return redirect(url_for("admin"))
+
+
+# ▼ PBL-05: 教室・機材の編集画面表示・更新処理（ログイン必須）
+@app.route("/edit/<int:item_id>", methods=["GET", "POST"])
+def edit_item(item_id):
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
+
+    target = next((item for item in ITEMS if item["id"] == item_id), None)
+    if target is None:
+        return redirect(url_for("admin"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        category = request.form.get("category", "").strip()
+        asset_code = request.form.get("asset_code", "").strip()
+        note = request.form.get("note", "").strip()
+
+        if name and category and asset_code:
+            target["name"] = name
+            target["category"] = category
+            target["asset_code"] = asset_code
+            target["note"] = note
+        return redirect(url_for("admin"))
+
+    return render_template("edit.html", item=target)
 
 
 # ▼ 教室・機材の削除処理（ログイン必須）

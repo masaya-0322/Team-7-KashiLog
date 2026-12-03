@@ -60,6 +60,7 @@
                   <button type="submit" name="status" value="利用可能" class="btn recover">復旧</button>
                 {% endif %}
               </form>
+              <a href="/edit/{{ item.id }}" class="btn edit">編集</a>
               <form action="/delete/{{ item.id }}" method="post" onsubmit="return confirm('「{{ item.name }}」を削除しますか？');">
                 <button type="submit" class="btn delete">削除</button>
               </form>
