@@ -71,3 +71,42 @@ th {
   background-color: #fce8e6;
   color: #c5221f;
 }
+
+/* 操作ボタン */
+.actions form {
+  display: flex;
+  gap: 6px;
+}
+
+.btn {
+  padding: 4px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background-color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  opacity: 0.8;
+}
+
+.btn.rent {
+  border-color: #1a73e8;
+  color: #1a73e8;
+}
+
+.btn.return {
+  border-color: #137333;
+  color: #137333;
+}
+
+.btn.maint {
+  border-color: #c5221f;
+  color: #c5221f;
+}
+
+.btn.recover {
+  border-color: #555;
+  color: #555;
+}

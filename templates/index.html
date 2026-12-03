@@ -13,7 +13,7 @@
       <p>教室・機材の空き状況と貸し出し管理</p>
     </header>
 
-    <!-- ▼ PBL-01: 教室・機材の一覧表示 -->
+    <!-- ▼ PBL-01・03・04: 教室・機材の一覧表示とステータス操作 -->
     <section>
       <h2>教室・機材一覧</h2>
       <table>
@@ -43,9 +43,17 @@
               {% endif %}
             </td>
             <td>{{ item.note }}</td>
-            <td>
-              <!-- TODO: [PBL-03・04] ここに「貸出」「返却」「メンテ」ボタンを追加 -->
-              -
+            <td class="actions">
+              <form action="/status/{{ item.id }}" method="post">
+                {% if item.status == "利用可能" %}
+                  <button type="submit" name="status" value="貸し出し中" class="btn rent">貸出</button>
+                  <button type="submit" name="status" value="メンテナンス中" class="btn maint">メンテ</button>
+                {% elif item.status == "貸し出し中" %}
+                  <button type="submit" name="status" value="利用可能" class="btn return">返却</button>
+                {% else %}
+                  <button type="submit" name="status" value="利用可能" class="btn recover">復旧</button>
+                {% endif %}
+              </form>
             </td>
           </tr>
           {% endfor %}
