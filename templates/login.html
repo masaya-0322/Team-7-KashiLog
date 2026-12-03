@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KashiLog - 教師用ログイン</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="login-box">
+    <h1>教師用画面ログイン</h1>
+    <p class="login-desc">管理画面を開くにはパスワードを入力してください。</p>
+
+    {% if error %}
+      <p class="error-msg">{{ error }}</p>
+    {% endif %}
+
+    <form action="/login" method="post" class="login-form">
+      <label>
+        パスワード
+        <input type="password" name="password" placeholder="パスワードを入力" required autofocus>
+      </label>
+      <button type="submit" class="btn submit">ログイン</button>
+    </form>
+
+    <div class="login-footer">
+      <a href="/" class="switch-link">← 学生用画面に戻る</a>
+    </div>
+  </div>
+</body>
+</html>

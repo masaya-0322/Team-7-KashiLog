@@ -231,3 +231,59 @@ th {
   font-size: 14px;
   font-weight: bold;
 }
+
+/* ログイン画面 */
+.login-box {
+  max-width: 400px;
+  margin: 60px auto;
+  background: #fff;
+  padding: 28px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+.login-box h1 {
+  margin: 0 0 8px 0;
+  font-size: 20px;
+}
+
+.login-desc {
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: #666;
+}
+
+.error-msg {
+  background-color: #fce8e6;
+  color: #c5221f;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.login-form input {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.login-footer {
+  margin-top: 20px;
+  text-align: center;
+}
