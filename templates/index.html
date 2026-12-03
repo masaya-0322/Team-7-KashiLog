@@ -21,6 +21,30 @@
 
     <section>
       <h2>教室・機材一覧</h2>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <p class="notice {{ category }}">{{ message }}</p>
+        {% endfor %}
+      {% endwith %}
+      {% if filter_error %}
+        <p class="notice error">{{ filter_error }}</p>
+      {% endif %}
+      <form class="filter-form" method="get" action="/">
+        <label>
+          利用開始日時
+          <input type="datetime-local" name="start_at" value="{{ start_value }}">
+        </label>
+        <label>
+          利用終了日時
+          <input type="datetime-local" name="end_at" value="{{ end_value }}">
+        </label>
+        <label class="available-filter">
+          <input type="checkbox" name="available_only" value="1" {% if available_only %}checked{% endif %}>
+          利用可能のみ
+        </label>
+        <button class="btn submit" type="submit">絞り込む</button>
+        <a class="clear-filter" href="/">条件をクリア</a>
+      </form>
       <table>
         <thead>
           <tr>
@@ -59,11 +83,25 @@
                   <span class="disabled-text">利用不可</span>
                 {% endif %}
               </form>
+              {% if start_value and end_value and item.can_reserve %}
+                <form action="/reserve/{{ item.id }}" method="post">
+                  <input type="hidden" name="start_at" value="{{ start_value }}">
+                  <input type="hidden" name="end_at" value="{{ end_value }}">
+                  <button type="submit" class="btn reserve">この日時で予約</button>
+                </form>
+              {% elif start_value and end_value %}
+                <span class="disabled-text">予約不可</span>
+              {% else %}
+                <span class="disabled-text">日時を指定してください</span>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+      {% if not items %}
+        <p class="empty-result">条件に合う機材はありません。</p>
+      {% endif %}
     </section>
   </div>
 </body>

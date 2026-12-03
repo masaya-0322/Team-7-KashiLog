@@ -79,6 +79,67 @@ section {
   margin-bottom: 32px;
 }
 
+.filter-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 14px;
+  background-color: #fafafa;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+}
+
+.filter-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.filter-form input[type="datetime-local"] {
+  padding: 7px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: normal;
+}
+
+.filter-form .available-filter {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 8px;
+}
+
+.clear-filter {
+  padding-bottom: 9px;
+  color: #1a73e8;
+  font-size: 13px;
+}
+
+.notice {
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.notice.error {
+  background-color: #fce8e6;
+  color: #c5221f;
+}
+
+.notice.success {
+  background-color: #e6f4ea;
+  color: #137333;
+}
+
+.empty-result {
+  color: #666;
+  font-size: 14px;
+}
+
 h2 {
   font-size: 18px;
   margin-bottom: 12px;
@@ -161,6 +222,12 @@ th {
 .btn.return {
   border-color: #137333;
   color: #137333;
+}
+
+.btn.reserve {
+  border-color: #6b4eff;
+  color: #5b3fe4;
+  white-space: nowrap;
 }
 
 .btn.maint {

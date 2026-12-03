@@ -1,4 +1,6 @@
-from flask import Flask, render_template, request, redirect, url_for, session
+from datetime import datetime
+
+from flask import Flask, flash, render_template, request, redirect, url_for, session
 
 app = Flask(__name__)
 app.secret_key = "kashilog-secret-key"  # セッション管理用の秘密鍵
@@ -13,12 +15,100 @@ ITEMS = [
     {"id": 3, "name": "MacBook Pro 16", "category": "PC", "asset_code": "PC-01", "status": "貸し出し中", "note": "動画編集ソフト入"},
     {"id": 4, "name": "Zoom H6 レコーダー", "category": "収録機材", "asset_code": "REC-01", "status": "メンテナンス中", "note": "マイク端子点検中"},
 ]
+RESERVATIONS = []
+
+
+def parse_reservation_period(start_value, end_value):
+    if not start_value or not end_value:
+        raise ValueError("利用開始日時と利用終了日時を入力してください")
+
+    try:
+        start_at = datetime.fromisoformat(start_value)
+        end_at = datetime.fromisoformat(end_value)
+    except ValueError:
+        raise ValueError("日時の形式が正しくありません")
+
+    if start_at.tzinfo or end_at.tzinfo:
+        raise ValueError("日時は画面から選択してください")
+    if start_at >= end_at:
+        raise ValueError("利用終了日時は開始日時より後にしてください")
+    return start_at, end_at
+
+
+def is_available(item, start_at=None, end_at=None):
+    if item["status"] != "利用可能":
+        return False
+    if start_at is None or end_at is None:
+        return True
+
+    for reservation in RESERVATIONS:
+        if reservation["item_id"] != item["id"]:
+            continue
+        if start_at < reservation["end_at"] and end_at > reservation["start_at"]:
+            return False
+    return True
 
 
 # ▼ 学生用画面（ログイン不要・表示と貸出/返却のみ）
 @app.route("/")
 def index():
-    return render_template("index.html", items=ITEMS)
+    start_value = request.args.get("start_at", "")
+    end_value = request.args.get("end_at", "")
+    available_only = request.args.get("available_only") == "1"
+    start_at = end_at = None
+    error = None
+
+    if start_value or end_value:
+        try:
+            start_at, end_at = parse_reservation_period(start_value, end_value)
+        except ValueError as exc:
+            error = str(exc)
+
+    filtered_items = [
+        dict(item, can_reserve=is_available(item, start_at, end_at))
+        for item in ITEMS
+        if not available_only or is_available(item, start_at, end_at)
+    ]
+    response = render_template(
+        "index.html",
+        items=filtered_items,
+        start_value=start_value,
+        end_value=end_value,
+        available_only=available_only,
+        filter_error=error,
+    )
+    return response, 400 if error else 200
+
+
+@app.route("/reserve/<int:item_id>", methods=["POST"])
+def reserve_item(item_id):
+    start_value = request.form.get("start_at", "")
+    end_value = request.form.get("end_at", "")
+    try:
+        start_at, end_at = parse_reservation_period(start_value, end_value)
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("index"))
+
+    item = next((item for item in ITEMS if item["id"] == item_id), None)
+    if item is None:
+        flash("機材が見つかりません", "error")
+    elif not is_available(item, start_at, end_at):
+        flash("指定した日時は予約できません", "error")
+    else:
+        RESERVATIONS.append({
+            "item_id": item_id,
+            "start_at": start_at,
+            "end_at": end_at,
+        })
+        flash("予約を登録しました", "success")
+
+    return redirect(url_for(
+        "index",
+        start_at=start_value,
+        end_at=end_value,
+        available_only="1",
+    ))
 
 
 # ▼ 教師用ログイン画面・認証処理
