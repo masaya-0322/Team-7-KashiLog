@@ -105,6 +105,12 @@ h2 {
   margin-bottom: 12px;
 }
 
+.form-note {
+  margin: -4px 0 12px 0;
+  font-size: 13px;
+  color: #666;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -142,6 +148,11 @@ th {
 .badge.maintenance {
   background-color: #fce8e6;
   color: #c5221f;
+}
+
+.badge.pending {
+  background-color: #e8f0fe;
+  color: #1a73e8;
 }
 
 .disabled-text,

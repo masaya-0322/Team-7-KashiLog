@@ -11,7 +11,7 @@
     <header class="header-flex">
       <div>
         <h1>KashiLog（カシログ）</h1>
-        <p>教室・機材の空き状況確認と利用予約</p>
+        <p>教室・機材の空き状況確認と利用予約の申請</p>
       </div>
       <nav class="mode-switch">
         <span class="mode-badge student">学生モード</span>
@@ -27,7 +27,7 @@
       {% endif %}
     {% endwith %}
 
-    <!-- ▼ 教室・機材一覧（学生は空き状況の確認のみ） -->
+    <!-- ▼ 教室・機材一覧 -->
     <section>
       <h2>教室・機材一覧</h2>
       <table>
@@ -62,10 +62,11 @@
       </table>
     </section>
 
-    <!-- ▼ 日時指定の予約登録フォーム（10分単位） -->
+    <!-- ▼ 学生用：利用予約の申請フォーム（10分単位） -->
     <section class="form-section">
-      <h2>利用予約の登録</h2>
-      <form action="/reserve" method="post" class="add-form">
+      <h2>利用予約の申請</h2>
+      <p class="form-note">※ 送信後、教師が承認すると下の「確定済みの予約一覧」に反映されます。</p>
+      <form action="/request_reserve" method="post" class="add-form">
         <div class="form-row">
           <label>
             教室・機材（必須）
@@ -78,7 +79,7 @@
             </select>
           </label>
           <label>
-            利用者名（必須）
+            申請者名（必須）
             <input type="text" name="user_name" placeholder="例: 山田 太郎" required>
           </label>
         </div>
@@ -95,14 +96,47 @@
             終了時刻・10分単位（必須）
             <input type="time" name="end_time" step="600" required>
           </label>
-          <button type="submit" class="btn submit">予約する</button>
+          <button type="submit" class="btn submit">予約を申請する</button>
         </div>
       </form>
     </section>
 
-    <!-- ▼ 現在の予約一覧（学生は閲覧のみ） -->
+    <!-- ▼ 申請中の予約一覧（承認待ち） -->
     <section>
-      <h2>現在の予約一覧</h2>
+      <h2>申請中の予約一覧（承認待ち）</h2>
+      {% if requests %}
+        <table>
+          <thead>
+            <tr>
+              <th>利用日</th>
+              <th>時間帯</th>
+              <th>管理番号</th>
+              <th>名称</th>
+              <th>申請者名</th>
+              <th>状態</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+            <tr>
+              <td>{{ req.date }}</td>
+              <td>{{ req.start_time }} 〜 {{ req.end_time }}</td>
+              <td>{{ req.asset_code }}</td>
+              <td>{{ req.item_name }}</td>
+              <td>{{ req.user_name }}</td>
+              <td><span class="badge pending">承認待ち</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-text">現在承認待ちの申請はありません。</p>
+      {% endif %}
+    </section>
+
+    <!-- ▼ 確定済みの予約一覧 -->
+    <section>
+      <h2>確定済みの予約一覧</h2>
       {% if reservations %}
         <table>
           <thead>
@@ -127,7 +161,7 @@
           </tbody>
         </table>
       {% else %}
-        <p class="empty-text">現在登録されている予約はありません。</p>
+        <p class="empty-text">現在確定している予約はありません。</p>
       {% endif %}
     </section>
   </div>

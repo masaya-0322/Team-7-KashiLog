@@ -11,7 +11,7 @@
     <header class="header-flex">
       <div>
         <h1>KashiLog（カシログ）</h1>
-        <p>教室・機材の管理・メンテナンス・台帳登録</p>
+        <p>教室・機材の管理・予約承認・台帳登録</p>
       </div>
       <nav class="mode-switch">
         <span class="mode-badge admin">教師（管理）モード</span>
@@ -27,6 +27,122 @@
       {% endif %}
     {% endwith %}
 
+    <!-- ▼ 教師用：学生からの予約申請一覧（承認・却下） -->
+    <section>
+      <h2>予約申請一覧（承認待ち）</h2>
+      {% if requests %}
+        <table>
+          <thead>
+            <tr>
+              <th>利用日</th>
+              <th>時間帯</th>
+              <th>管理番号</th>
+              <th>名称</th>
+              <th>申請者名</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+            <tr>
+              <td>{{ req.date }}</td>
+              <td>{{ req.start_time }} 〜 {{ req.end_time }}</td>
+              <td>{{ req.asset_code }}</td>
+              <td>{{ req.item_name }}</td>
+              <td>{{ req.user_name }}</td>
+              <td class="actions">
+                <form action="/request/approve/{{ req.id }}" method="post">
+                  <button type="submit" class="btn return">承認</button>
+                </form>
+                <form action="/request/reject/{{ req.id }}" method="post" onsubmit="return confirm('この申請を却下しますか？');">
+                  <button type="submit" class="btn maint">却下</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-text">現在承認待ちの予約申請はありません。</p>
+      {% endif %}
+    </section>
+
+    <!-- ▼ 確定済みの予約一覧 -->
+    <section>
+      <h2>確定済みの予約一覧（管理）</h2>
+      {% if reservations %}
+        <table>
+          <thead>
+            <tr>
+              <th>利用日</th>
+              <th>時間帯</th>
+              <th>管理番号</th>
+              <th>名称</th>
+              <th>利用者名</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservations %}
+            <tr>
+              <td>{{ r.date }}</td>
+              <td>{{ r.start_time }} 〜 {{ r.end_time }}</td>
+              <td>{{ r.asset_code }}</td>
+              <td>{{ r.item_name }}</td>
+              <td>{{ r.user_name }}</td>
+              <td class="actions">
+                <form action="/reserve/delete/{{ r.id }}" method="post" onsubmit="return confirm('この確定済み予約を取り消しますか？');">
+                  <button type="submit" class="btn delete">取消</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty-text">現在確定している予約はありません。</p>
+      {% endif %}
+    </section>
+
+    <!-- ▼ 教師用：直接の予約登録フォーム -->
+    <section class="form-section">
+      <h2>利用予約の直接登録（教師用）</h2>
+      <form action="/reserve" method="post" class="add-form">
+        <div class="form-row">
+          <label>
+            教室・機材（必須）
+            <select name="item_id" required>
+              {% for item in items %}
+                <option value="{{ item.id }}">
+                  [{{ item.asset_code }}] {{ item.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            利用者名（必須）
+            <input type="text" name="user_name" placeholder="例: 山田 太郎" required>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            利用日（必須）
+            <input type="date" name="date" required>
+          </label>
+          <label>
+            開始時刻・10分単位（必須）
+            <input type="time" name="start_time" step="600" required>
+          </label>
+          <label>
+            終了時刻・10分単位（必須）
+            <input type="time" name="end_time" step="600" required>
+          </label>
+          <button type="submit" class="btn submit">予約を確定登録する</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ▼ 教室・機材一覧（管理） -->
     <section>
       <h2>教室・機材一覧（管理）</h2>
       <table>
@@ -58,7 +174,6 @@
             <td>{{ item.note }}</td>
             <td class="actions">
               <form action="/status/{{ item.id }}" method="post">
-                <input type="hidden" name="redirect_to" value="admin">
                 {% if item.status == "利用可能" %}
                   <button type="submit" name="status" value="貸し出し中" class="btn rent">貸出</button>
                   <button type="submit" name="status" value="メンテナンス中" class="btn maint">メンテ</button>
@@ -79,43 +194,7 @@
       </table>
     </section>
 
-    <section>
-      <h2>現在の予約一覧（管理）</h2>
-      {% if reservations %}
-        <table>
-          <thead>
-            <tr>
-              <th>利用日</th>
-              <th>時間帯</th>
-              <th>管理番号</th>
-              <th>名称</th>
-              <th>利用者名</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for r in reservations %}
-            <tr>
-              <td>{{ r.date }}</td>
-              <td>{{ r.start_time }} 〜 {{ r.end_time }}</td>
-              <td>{{ r.asset_code }}</td>
-              <td>{{ r.item_name }}</td>
-              <td>{{ r.user_name }}</td>
-              <td class="actions">
-                <form action="/reserve/delete/{{ r.id }}" method="post" onsubmit="return confirm('この予約を取り消しますか？');">
-                  <input type="hidden" name="redirect_to" value="admin">
-                  <button type="submit" class="btn delete">取消</button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p class="empty-text">現在登録されている予約はありません。</p>
-      {% endif %}
-    </section>
-
+    <!-- ▼ 教室・機材の新規登録 -->
     <section class="form-section">
       <h2>教室・機材の新規登録</h2>
       <form action="/add" method="post" class="add-form">
