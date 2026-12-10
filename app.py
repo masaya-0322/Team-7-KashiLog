@@ -13,7 +13,7 @@ ITEMS = [
     {"id": 4, "name": "Zoom H6 レコーダー", "category": "収録機材", "asset_code": "REC-01", "status": "メンテナンス中", "note": "マイク端子点検中"},
 ]
 
-# 仮データ（予約一覧）
+# 仮データ（確定済みの予約一覧）
 RESERVATIONS = [
     {
         "id": 1,
@@ -37,6 +37,20 @@ RESERVATIONS = [
     },
 ]
 
+# 仮データ（学生からの予約申請・承認待ち）
+RESERVATION_REQUESTS = [
+    {
+        "id": 1,
+        "item_id": 1,
+        "asset_code": "RM-01",
+        "item_name": "第1スタジオ",
+        "user_name": "高橋 翔太",
+        "date": "2026-12-06",
+        "start_time": "14:00",
+        "end_time": "15:30",
+    }
+]
+
 
 def is_ten_minute_step(time_str):
     """HH:MM形式の時刻が10分単位かどうかを判定する"""
@@ -50,11 +64,26 @@ def is_ten_minute_step(time_str):
         return False
 
 
-# ▼ 学生用画面（空き状況確認・予約登録・予約一覧のみ）
+def has_conflict(item_id, date, start_time, end_time):
+    """確定済みの予約と時間帯が重複しているか判定する"""
+    for r in RESERVATIONS:
+        if r["item_id"] == item_id and r["date"] == date:
+            if start_time < r["end_time"] and end_time > r["start_time"]:
+                return r
+    return None
+
+
+# ▼ 学生用画面（空き状況確認・予約申請・一覧閲覧のみ）
 @app.route("/")
 def index():
+    sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
-    return render_template("index.html", items=ITEMS, reservations=sorted_reservations)
+    return render_template(
+        "index.html",
+        items=ITEMS,
+        requests=sorted_requests,
+        reservations=sorted_reservations,
+    )
 
 
 # ▼ 教師用ログイン画面・認証処理
@@ -83,8 +112,14 @@ def logout():
 def admin():
     if not session.get("is_admin"):
         return redirect(url_for("login"))
+    sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
-    return render_template("admin.html", items=ITEMS, reservations=sorted_reservations)
+    return render_template(
+        "admin.html",
+        items=ITEMS,
+        requests=sorted_requests,
+        reservations=sorted_reservations,
+    )
 
 
 # ▼ ステータス切り替え処理（教師画面専用・ログイン必須）
@@ -102,9 +137,9 @@ def change_status(item_id):
     return redirect(url_for("admin"))
 
 
-# ▼ 日時指定の予約登録処理（10分単位・重複予約防止付き）
-@app.route("/reserve", methods=["POST"])
-def add_reservation():
+# ▼ 学生用：予約申請の登録処理（承認待ちリストへ追加）
+@app.route("/request_reserve", methods=["POST"])
+def request_reservation():
     item_id_str = request.form.get("item_id", "")
     user_name = request.form.get("user_name", "").strip()
     date = request.form.get("date", "").strip()
@@ -116,7 +151,7 @@ def add_reservation():
         return redirect(url_for("index"))
 
     if not (is_ten_minute_step(start_time) and is_ten_minute_step(end_time)):
-        flash("予約時間は10分単位（00分、10分、20分、30分、40分、50分）で指定してください。", "error")
+        flash("時間は10分単位（00分、10分、20分、30分、40分、50分）で指定してください。", "error")
         return redirect(url_for("index"))
 
     if start_time >= end_time:
@@ -131,18 +166,123 @@ def add_reservation():
         return redirect(url_for("index"))
 
     if target_item["status"] == "メンテナンス中":
-        flash(f"「{target_item['name']}」は現在メンテナンス中のため予約できません。", "error")
+        flash(f"「{target_item['name']}」は現在メンテナンス中のため申請できません。", "error")
         return redirect(url_for("index"))
 
-    # ダブルブッキング判定（同じ機材・同じ日付で時間帯が重なるかチェック）
-    for r in RESERVATIONS:
-        if r["item_id"] == item_id and r["date"] == date:
-            if start_time < r["end_time"] and end_time > r["start_time"]:
-                flash(
-                    f"予約できません：「{target_item['name']}」は {date} の {r['start_time']}〜{r['end_time']} にすでに予約が入っています。",
-                    "error",
-                )
-                return redirect(url_for("index"))
+    conflict = has_conflict(item_id, date, start_time, end_time)
+    if conflict:
+        flash(
+            f"申請できません：「{target_item['name']}」は {date} の {conflict['start_time']}〜{conflict['end_time']} にすでに確定済みの予約があります。",
+            "error",
+        )
+        return redirect(url_for("index"))
+
+    next_id = max([r["id"] for r in RESERVATION_REQUESTS], default=0) + 1
+    RESERVATION_REQUESTS.append({
+        "id": next_id,
+        "item_id": target_item["id"],
+        "asset_code": target_item["asset_code"],
+        "item_name": target_item["name"],
+        "user_name": user_name,
+        "date": date,
+        "start_time": start_time,
+        "end_time": end_time,
+    })
+    flash(f"「{target_item['name']}」（{date} {start_time}〜{end_time}）の予約申請を送信しました。教師の承認後に確定します。", "success")
+    return redirect(url_for("index"))
+
+
+# ▼ 教師用：予約申請の承認（確定予約へ移動・ログイン必須）
+@app.route("/request/approve/<int:req_id>", methods=["POST"])
+def approve_request(req_id):
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
+
+    global RESERVATION_REQUESTS
+    target_req = next((r for r in RESERVATION_REQUESTS if r["id"] == req_id), None)
+    if target_req is None:
+        return redirect(url_for("admin"))
+
+    # 承認する瞬間に別の確定予約と重なっていないか最終チェック
+    conflict = has_conflict(
+        target_req["item_id"],
+        target_req["date"],
+        target_req["start_time"],
+        target_req["end_time"],
+    )
+    if conflict:
+        flash(
+            f"承認できません：{target_req['date']} の {conflict['start_time']}〜{conflict['end_time']} にすでに確定済みの予約が入っています。",
+            "error",
+        )
+        return redirect(url_for("admin"))
+
+    next_id = max([r["id"] for r in RESERVATIONS], default=0) + 1
+    RESERVATIONS.append({
+        "id": next_id,
+        "item_id": target_req["item_id"],
+        "asset_code": target_req["asset_code"],
+        "item_name": target_req["item_name"],
+        "user_name": target_req["user_name"],
+        "date": target_req["date"],
+        "start_time": target_req["start_time"],
+        "end_time": target_req["end_time"],
+    })
+    RESERVATION_REQUESTS = [r for r in RESERVATION_REQUESTS if r["id"] != req_id]
+    flash(f"{target_req['user_name']}さんの予約申請を承認し、予約を確定しました。", "success")
+    return redirect(url_for("admin"))
+
+
+# ▼ 教師用：予約申請の却下（削除・ログイン必須）
+@app.route("/request/reject/<int:req_id>", methods=["POST"])
+def reject_request(req_id):
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
+
+    global RESERVATION_REQUESTS
+    RESERVATION_REQUESTS = [r for r in RESERVATION_REQUESTS if r["id"] != req_id]
+    flash("予約申請を却下しました。", "success")
+    return redirect(url_for("admin"))
+
+
+# ▼ 教師用：直接の予約登録処理（ログイン必須）
+@app.route("/reserve", methods=["POST"])
+def add_reservation():
+    if not session.get("is_admin"):
+        return redirect(url_for("login"))
+
+    item_id_str = request.form.get("item_id", "")
+    user_name = request.form.get("user_name", "").strip()
+    date = request.form.get("date", "").strip()
+    start_time = request.form.get("start_time", "").strip()
+    end_time = request.form.get("end_time", "").strip()
+
+    if not (item_id_str and user_name and date and start_time and end_time):
+        flash("すべての項目を入力してください。", "error")
+        return redirect(url_for("admin"))
+
+    if not (is_ten_minute_step(start_time) and is_ten_minute_step(end_time)):
+        flash("予約時間は10分単位（00分、10分、20分、30分、40分、50分）で指定してください。", "error")
+        return redirect(url_for("admin"))
+
+    if start_time >= end_time:
+        flash("終了時刻は開始時刻より後の時間を指定してください。", "error")
+        return redirect(url_for("admin"))
+
+    item_id = int(item_id_str)
+    target_item = next((item for item in ITEMS if item["id"] == item_id), None)
+
+    if target_item is None:
+        flash("選択された教室・機材が見つかりません。", "error")
+        return redirect(url_for("admin"))
+
+    conflict = has_conflict(item_id, date, start_time, end_time)
+    if conflict:
+        flash(
+            f"予約できません：「{target_item['name']}」は {date} の {conflict['start_time']}〜{conflict['end_time']} にすでに予約が入っています。",
+            "error",
+        )
+        return redirect(url_for("admin"))
 
     next_id = max([r["id"] for r in RESERVATIONS], default=0) + 1
     RESERVATIONS.append({
@@ -155,11 +295,11 @@ def add_reservation():
         "start_time": start_time,
         "end_time": end_time,
     })
-    flash(f"「{target_item['name']}」（{date} {start_time}〜{end_time}）の予約を登録しました。", "success")
-    return redirect(url_for("index"))
+    flash(f"「{target_item['name']}」（{date} {start_time}〜{end_time}）の予約を確定登録しました。", "success")
+    return redirect(url_for("admin"))
 
 
-# ▼ 予約の取り消し処理（教師画面専用・ログイン必須）
+# ▼ 教師用：確定済み予約の取り消し処理（ログイン必須）
 @app.route("/reserve/delete/<int:res_id>", methods=["POST"])
 def delete_reservation(res_id):
     if not session.get("is_admin"):
@@ -167,7 +307,7 @@ def delete_reservation(res_id):
 
     global RESERVATIONS
     RESERVATIONS = [r for r in RESERVATIONS if r["id"] != res_id]
-    flash("予約を取り消しました。", "success")
+    flash("確定済みの予約を取り消しました。", "success")
     return redirect(url_for("admin"))
 
 
