@@ -1,3 +1,4 @@
+
 body {
   font-family: sans-serif;
   background-color: #f7f7f7;
@@ -387,4 +388,111 @@ th {
 .login-footer {
   margin-top: 20px;
   text-align: center;
+}
+
+/* =================================
+   追加：ページ内移動サイドバー
+================================= */
+
+/* PC用サイドバー */
+.section-nav {
+  position: fixed;
+  top: 50%;
+  left: calc(50% - 475px - 190px);
+  transform: translateY(-50%);
+  width: 170px;
+  padding: 14px 10px;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  z-index: 100;
+}
+
+.nav-title {
+  margin: 0 0 12px 8px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #888;
+  letter-spacing: 1px;
+}
+
+.nav-link {
+  display: block;
+  padding: 11px 9px;
+  margin-bottom: 4px;
+  border-radius: 5px;
+  color: #555;
+  font-size: 13px;
+  font-weight: bold;
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-link:hover {
+  background-color: #e8f0fe;
+  color: #1a73e8;
+}
+
+.nav-link:focus {
+  background-color: #e8f0fe;
+  color: #1a73e8;
+  outline: none;
+}
+
+/* スムーズスクロール */
+html {
+  scroll-behavior: smooth;
+}
+
+/* 移動先の見出しが隠れないようにする */
+.content-area section {
+  scroll-margin-top: 24px;
+}
+
+/* 画面が狭い場合は横並びメニューに変更 */
+@media screen and (max-width: 1299px) {
+  .section-nav {
+    position: sticky;
+    top: 8px;
+    left: auto;
+    transform: none;
+    width: auto;
+    margin-bottom: 24px;
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .nav-title {
+    width: 100%;
+    margin: 0 0 4px 6px;
+  }
+
+  .nav-link {
+    margin-bottom: 0;
+    padding: 9px 10px;
+  }
+}
+
+/* スマホ用調整 */
+@media screen and (max-width: 600px) {
+  body {
+    padding: 8px;
+  }
+
+  .container {
+    padding: 14px;
+  }
+
+  .section-nav {
+    gap: 3px;
+  }
+
+  .nav-link {
+    font-size: 11px;
+    padding: 8px 7px;
+  }
 }
