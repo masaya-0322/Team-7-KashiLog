@@ -1,40 +1,59 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KashiLog - 学生用画面</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
   <div class="app-layout">
-    <!-- ▼ 左サイドバーナビゲーション -->
+
+    <!-- サイドバー -->
     <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="sidebar-title">KashiLog</div>
-        <span class="mode-badge student">学生モード</span>
+
+      <div>
+        <div class="sidebar-header">
+          <div class="sidebar-title">KashiLog</div>
+          <span class="mode-badge student">STUDENT MODE</span>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="#search-section" class="nav-link">⌕　絞り込み検索</a>
+          <a href="#items-section" class="nav-link">▦　教室・機材一覧</a>
+          <a href="#request-section" class="nav-link">＋　予約申請</a>
+          <a href="#pending-section" class="nav-link">◷　承認待ち一覧</a>
+          <a href="#reserved-section" class="nav-link">✓　確定済み予約</a>
+          <a href="#history-section" class="nav-link">◷　貸出・返却履歴</a>
+        </nav>
       </div>
-      <nav class="sidebar-nav">
-        <a href="#search-section" class="nav-link">⌕ 絞り込み検索</a>
-        <a href="#items-section" class="nav-link">▦ 教室・機材一覧</a>
-        <a href="#request-section" class="nav-link">＋ 予約申請</a>
-        <a href="#pending-section" class="nav-link">◷ 承認待ち一覧</a>
-        <a href="#reserved-section" class="nav-link">✓ 確定済み予約</a>
-        <a href="#history-section" class="nav-link">🕒 貸出・返却履歴</a>
-      </nav>
+
       <div class="sidebar-footer">
-        <a href="/admin" class="switch-link">教師用（管理）画面へ →</a>
+        <a href="/admin" class="switch-link">
+          教師用（管理）画面へ →
+        </a>
       </div>
+
     </aside>
 
-    <!-- ▼ メインコンテンツエリア -->
+    <!-- メインコンテンツ -->
     <main class="content-area">
       <div class="container">
+
+        <!-- ヘッダー -->
         <header>
-          <h1>KashiLog（カシログ）</h1>
+          <h1>KashiLog</h1>
           <p>教室・機材の空き状況確認と利用予約の申請</p>
         </header>
 
+        <!-- 通知メッセージ -->
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
             {% for category, message in messages %}
@@ -43,18 +62,25 @@
           {% endif %}
         {% endwith %}
 
-        <!-- ▼ 教室・機材の絞り込み検索 -->
+        <!-- 絞り込み検索 -->
         <section id="search-section" class="filter-section">
+
           <h2>教室・機材の絞り込み検索</h2>
+
           {% if filters.date_error %}
             <div class="alert error">{{ filters.date_error }}</div>
           {% endif %}
+
           <form action="/" method="get" class="add-form">
+
             <div class="form-row">
               <label>
                 キーワード
-                <input type="text" name="keyword" value="{{ filters.keyword }}" placeholder="名称・管理番号・備考">
+                <input type="text" name="keyword"
+                       value="{{ filters.keyword }}"
+                       placeholder="名称・管理番号・備考">
               </label>
+
               <label>
                 カテゴリ
                 <select name="category">
@@ -65,6 +91,7 @@
                   <option value="収録機材" {% if filters.category == "収録機材" %}selected{% endif %}>収録機材</option>
                 </select>
               </label>
+
               <label>
                 現在のステータス
                 <select name="status">
@@ -75,31 +102,45 @@
                 </select>
               </label>
             </div>
+
             <div class="form-row">
               <label>
                 利用予定日（空き検索）
-                <input type="date" name="search_date" value="{{ filters.search_date }}">
+                <input type="date" name="search_date"
+                       value="{{ filters.search_date }}">
               </label>
+
               <label>
                 開始時刻
-                <input type="time" name="search_start" step="600" value="{{ filters.search_start }}">
+                <input type="time" name="search_start"
+                       step="600"
+                       value="{{ filters.search_start }}">
               </label>
+
               <label>
                 終了時刻
-                <input type="time" name="search_end" step="600" value="{{ filters.search_end }}">
+                <input type="time" name="search_end"
+                       step="600"
+                       value="{{ filters.search_end }}">
               </label>
+
               <button type="submit" class="btn submit">絞り込む</button>
               <a href="/" class="btn cancel">リセット</a>
             </div>
+
           </form>
         </section>
 
-        <!-- ▼ 教室・機材一覧 -->
+        <!-- 教室・機材一覧 -->
         <section id="items-section">
+
           <div class="section-header-flex">
             <h2>教室・機材一覧</h2>
-            <span class="count-text">{{ items|length }}件表示（全{{ all_items|length }}件）</span>
+            <span class="count-text">
+              {{ items|length }}件表示（全{{ all_items|length }}件）
+            </span>
           </div>
+
           {% if items %}
             <table>
               <thead>
@@ -111,6 +152,7 @@
                   <th>備考</th>
                 </tr>
               </thead>
+
               <tbody>
                 {% for item in items %}
                 <tr>
@@ -131,53 +173,78 @@
                 {% endfor %}
               </tbody>
             </table>
+
           {% else %}
-            <p class="empty-text">条件に一致する教室・機材が見つかりませんでした。「リセット」で全件表示に戻せます。</p>
+            <p class="empty-text">
+              条件に一致する教室・機材が見つかりませんでした。
+              「リセット」で全件表示に戻せます。
+            </p>
           {% endif %}
+
         </section>
 
-        <!-- ▼ 学生用：利用予約の申請フォーム（10分単位） -->
+        <!-- 予約申請 -->
         <section id="request-section" class="form-section">
+
           <h2>利用予約の申請</h2>
-          <p class="form-note">※ 送信後、教師が承認すると下の「確定済みの予約一覧」に反映されます。</p>
+
+          <p class="form-note">
+            ※ 送信後、教師が承認すると下の「確定済みの予約一覧」に反映されます。
+          </p>
+
           <form action="/request_reserve" method="post" class="add-form">
+
             <div class="form-row">
               <label>
                 教室・機材（必須）
                 <select name="item_id" required>
                   {% for item in all_items %}
-                    <option value="{{ item.id }}" {% if item.status == "メンテナンス中" %}disabled{% endif %}>
+                    <option value="{{ item.id }}"
+                      {% if item.status == "メンテナンス中" %}disabled{% endif %}>
                       [{{ item.asset_code }}] {{ item.name }}{% if item.status == "メンテナンス中" %}（メンテ中）{% endif %}
                     </option>
                   {% endfor %}
                 </select>
               </label>
+
               <label>
                 申請者名（必須）
-                <input type="text" name="user_name" placeholder="例: 山田 太郎" required>
+                <input type="text" name="user_name"
+                       placeholder="例: 山田 太郎" required>
               </label>
             </div>
+
             <div class="form-row">
               <label>
                 利用日（必須）
                 <input type="date" name="date" required>
               </label>
+
               <label>
                 開始時刻・10分単位（必須）
-                <input type="time" name="start_time" step="600" required>
+                <input type="time" name="start_time"
+                       step="600" required>
               </label>
+
               <label>
                 終了時刻・10分単位（必須）
-                <input type="time" name="end_time" step="600" required>
+                <input type="time" name="end_time"
+                       step="600" required>
               </label>
-              <button type="submit" class="btn submit">予約を申請する</button>
+
+              <button type="submit" class="btn submit">
+                予約を申請する
+              </button>
             </div>
+
           </form>
         </section>
 
-        <!-- ▼ 申請中の予約一覧（承認待ち） -->
+        <!-- 承認待ち予約一覧 -->
         <section id="pending-section">
+
           <h2>申請中の予約一覧（承認待ち）</h2>
+
           {% if requests %}
             <table>
               <thead>
@@ -190,6 +257,7 @@
                   <th>状態</th>
                 </tr>
               </thead>
+
               <tbody>
                 {% for req in requests %}
                 <tr>
@@ -198,19 +266,27 @@
                   <td>{{ req.asset_code }}</td>
                   <td>{{ req.item_name }}</td>
                   <td>{{ req.user_name }}</td>
-                  <td><span class="badge pending">承認待ち</span></td>
+                  <td>
+                    <span class="badge pending">承認待ち</span>
+                  </td>
                 </tr>
                 {% endfor %}
               </tbody>
             </table>
+
           {% else %}
-            <p class="empty-text">現在承認待ちの申請はありません。</p>
+            <p class="empty-text">
+              現在承認待ちの申請はありません。
+            </p>
           {% endif %}
+
         </section>
 
-        <!-- ▼ 確定済みの予約一覧 -->
+        <!-- 確定済み予約一覧 -->
         <section id="reserved-section">
+
           <h2>確定済みの予約一覧</h2>
+
           {% if reservations %}
             <table>
               <thead>
@@ -222,6 +298,7 @@
                   <th>利用者名</th>
                 </tr>
               </thead>
+
               <tbody>
                 {% for r in reservations %}
                 <tr>
@@ -234,35 +311,49 @@
                 {% endfor %}
               </tbody>
             </table>
+
           {% else %}
-            <p class="empty-text">現在確定している予約はありません。</p>
+            <p class="empty-text">
+              現在確定している予約はありません。
+            </p>
           {% endif %}
+
         </section>
 
-        <!-- ▼ 機材ごとの貸し出し・返却・メンテナンス履歴 -->
+        <!-- 貸し出し・返却履歴 -->
         <section id="history-section">
+
           <div class="section-header-flex">
             <h2>機材ごとの貸し出し・返却・メンテナンス履歴</h2>
-            <span class="count-text">{{ history|length }}件表示（全{{ all_history|length }}件）</span>
+            <span class="count-text">
+              {{ history|length }}件表示（全{{ all_history|length }}件）
+            </span>
           </div>
 
           <div class="filter-section">
+
             {% if history_filters.date_error %}
-              <div class="alert error">{{ history_filters.date_error }}</div>
+              <div class="alert error">
+                {{ history_filters.date_error }}
+              </div>
             {% endif %}
+
             <form action="/#history-section" method="get" class="add-form">
+
               <div class="form-row">
                 <label>
                   対象機材
                   <select name="history_item_id">
                     <option value="">すべての機材</option>
                     {% for item in all_items %}
-                      <option value="{{ item.id }}" {% if history_filters.item_id == item.id|string %}selected{% endif %}>
+                      <option value="{{ item.id }}"
+                        {% if history_filters.item_id == item.id|string %}selected{% endif %}>
                         [{{ item.asset_code }}] {{ item.name }}
                       </option>
                     {% endfor %}
                   </select>
                 </label>
+
                 <label>
                   操作種別（ステータス）
                   <select name="history_action">
@@ -275,18 +366,29 @@
                   </select>
                 </label>
               </div>
+
               <div class="form-row">
                 <label>
                   開始日
-                  <input type="date" name="history_date_from" value="{{ history_filters.date_from }}">
+                  <input type="date" name="history_date_from"
+                         value="{{ history_filters.date_from }}">
                 </label>
+
                 <label>
                   終了日
-                  <input type="date" name="history_date_to" value="{{ history_filters.date_to }}">
+                  <input type="date" name="history_date_to"
+                         value="{{ history_filters.date_to }}">
                 </label>
-                <button type="submit" class="btn submit">履歴を絞り込む</button>
-                <a href="/#history-section" class="btn cancel">リセット</a>
+
+                <button type="submit" class="btn submit">
+                  履歴を絞り込む
+                </button>
+
+                <a href="/#history-section" class="btn cancel">
+                  リセット
+                </a>
               </div>
+
             </form>
           </div>
 
@@ -301,6 +403,7 @@
                   <th>内容</th>
                 </tr>
               </thead>
+
               <tbody>
                 {% for h in history %}
                 <tr>
@@ -323,10 +426,16 @@
                 {% endfor %}
               </tbody>
             </table>
+
           {% else %}
-            <p class="empty-text">条件に一致する履歴はありません。「リセット」で全件表示に戻せます。</p>
+            <p class="empty-text">
+              条件に一致する履歴はありません。
+              「リセット」で全件表示に戻せます。
+            </p>
           {% endif %}
+
         </section>
+
       </div>
     </main>
   </div>
