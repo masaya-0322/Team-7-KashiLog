@@ -1,9 +1,11 @@
+from datetime import datetime, timezone, timedelta
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 
 app = Flask(__name__)
 app.secret_key = "kashilog-secret-key"
 
 ADMIN_PASSWORD = "admin123"
+JST = timezone(timedelta(hours=9))
 
 # 仮データ（教室・機材）
 ITEMS = [
@@ -51,6 +53,102 @@ RESERVATION_REQUESTS = [
     }
 ]
 
+# 仮データ（PBL-07: 貸し出し・返却・メンテナンス履歴）
+HISTORY = [
+    {
+        "id": 1,
+        "item_id": 3,
+        "asset_code": "PC-01",
+        "item_name": "MacBook Pro 16",
+        "action": "貸し出し",
+        "detail": "ステータスを「貸し出し中」に変更",
+        "timestamp": "2026-12-09 15:20",
+    },
+    {
+        "id": 2,
+        "item_id": 4,
+        "asset_code": "REC-01",
+        "item_name": "Zoom H6 レコーダー",
+        "action": "メンテナンス開始",
+        "detail": "ステータスを「メンテナンス中」に変更",
+        "timestamp": "2026-12-09 11:10",
+    },
+    {
+        "id": 3,
+        "item_id": 2,
+        "asset_code": "CAM-01",
+        "item_name": "Sony FX3",
+        "action": "返却",
+        "detail": "ステータスを「利用可能」に変更",
+        "timestamp": "2026-12-08 17:45",
+    },
+    {
+        "id": 4,
+        "item_id": 2,
+        "asset_code": "CAM-01",
+        "item_name": "Sony FX3",
+        "action": "貸し出し",
+        "detail": "ステータスを「貸し出し中」に変更",
+        "timestamp": "2026-12-08 13:00",
+    },
+]
+
+
+def add_history(item, action, detail):
+    """機材ごとの操作履歴を追加する"""
+    now_str = datetime.now(JST).strftime("%Y-%m-%d %H:%M")
+    next_id = max([h["id"] for h in HISTORY], default=0) + 1
+    HISTORY.insert(0, {
+        "id": next_id,
+        "item_id": item["id"],
+        "asset_code": item["asset_code"],
+        "item_name": item["name"],
+        "action": action,
+        "detail": detail,
+        "timestamp": now_str,
+    })
+
+
+def filter_history(args):
+    """機材・操作種別（ステータス）・日付範囲で履歴を絞り込む"""
+    history_item_id = args.get("history_item_id", "").strip()
+    history_action = args.get("history_action", "").strip()
+    history_date_from = args.get("history_date_from", "").strip()
+    history_date_to = args.get("history_date_to", "").strip()
+
+    history_filters = {
+        "item_id": history_item_id,
+        "action": history_action,
+        "date_from": history_date_from,
+        "date_to": history_date_to,
+        "date_error": None,
+    }
+
+    if history_date_from and history_date_to and history_date_from > history_date_to:
+        history_filters["date_error"] = "履歴の終了日は開始日以降の日付を指定してください。"
+        return HISTORY, history_filters
+
+    filtered = []
+    for h in HISTORY:
+        # 対象機材で絞り込み
+        if history_item_id.isdigit() and h["item_id"] != int(history_item_id):
+            continue
+
+        # 操作種別（ステータス）で絞り込み
+        if history_action and h["action"] != history_action:
+            continue
+
+        # 日付（YYYY-MM-DD）で絞り込み
+        h_date = h["timestamp"][:10]
+        if history_date_from and h_date < history_date_from:
+            continue
+        if history_date_to and h_date > history_date_to:
+            continue
+
+        filtered.append(h)
+
+    return filtered, history_filters
+
 
 def is_ten_minute_step(time_str):
     """HH:MM形式の時刻が10分単位かどうかを判定する"""
@@ -92,7 +190,6 @@ def filter_items(args):
         "date_error": None,
     }
 
-    # 日時指定のバリデーション
     use_datetime_filter = False
     if search_date or search_start or search_end:
         if not (search_date and search_start and search_end):
@@ -106,21 +203,17 @@ def filter_items(args):
     kw_lower = keyword.lower()
 
     for item in ITEMS:
-        # キーワード検索（名称・管理番号・備考）
         if kw_lower:
             target_text = f"{item['name']} {item['asset_code']} {item['note']}".lower()
             if kw_lower not in target_text:
                 continue
 
-        # カテゴリ絞り込み
         if category and item["category"] != category:
             continue
 
-        # 現在のステータス絞り込み
         if status and item["status"] != status:
             continue
 
-        # 利用予定日時による空き絞り込み（メンテ中および確定予約との重複を除外）
         if use_datetime_filter:
             if item["status"] == "メンテナンス中":
                 continue
@@ -132,10 +225,11 @@ def filter_items(args):
     return filtered, filters
 
 
-# ▼ 学生用画面（空き状況確認・絞り込み検索・予約申請・一覧閲覧）
+# ▼ 学生用画面
 @app.route("/")
 def index():
     filtered_items, filters = filter_items(request.args)
+    filtered_history, history_filters = filter_history(request.args)
     sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
     return render_template(
@@ -145,6 +239,9 @@ def index():
         filters=filters,
         requests=sorted_requests,
         reservations=sorted_reservations,
+        history=filtered_history,
+        all_history=HISTORY,
+        history_filters=history_filters,
     )
 
 
@@ -175,6 +272,7 @@ def admin():
     if not session.get("is_admin"):
         return redirect(url_for("login"))
     filtered_items, filters = filter_items(request.args)
+    filtered_history, history_filters = filter_history(request.args)
     sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
     return render_template(
@@ -184,10 +282,13 @@ def admin():
         filters=filters,
         requests=sorted_requests,
         reservations=sorted_reservations,
+        history=filtered_history,
+        all_history=HISTORY,
+        history_filters=history_filters,
     )
 
 
-# ▼ ステータス切り替え処理（教師画面専用・ログイン必須）
+# ▼ ステータス切り替え処理（教師画面専用・履歴自動記録付き）
 @app.route("/status/<int:item_id>", methods=["POST"])
 def change_status(item_id):
     if not session.get("is_admin"):
@@ -196,13 +297,26 @@ def change_status(item_id):
     new_status = request.form.get("status")
     for item in ITEMS:
         if item["id"] == item_id and new_status in ["利用可能", "貸し出し中", "メンテナンス中"]:
+            old_status = item["status"]
             item["status"] = new_status
+
+            if new_status == "貸し出し中":
+                action = "貸し出し"
+            elif new_status == "メンテナンス中":
+                action = "メンテナンス開始"
+            elif old_status == "メンテナンス中" and new_status == "利用可能":
+                action = "メンテナンス完了"
+            else:
+                action = "返却"
+
+            add_history(item, action, f"ステータスを「{old_status}」から「{new_status}」に変更")
+            flash(f"「{item['name']}」を{new_status}に変更しました（履歴に記録済み）。", "success")
             break
 
     return redirect(url_for("admin"))
 
 
-# ▼ 学生用：予約申請の登録処理（承認待ちリストへ追加）
+# ▼ 学生用：予約申請の登録処理
 @app.route("/request_reserve", methods=["POST"])
 def request_reservation():
     item_id_str = request.form.get("item_id", "")
@@ -257,7 +371,7 @@ def request_reservation():
     return redirect(url_for("index"))
 
 
-# ▼ 教師用：予約申請の承認（確定予約へ移動・ログイン必須）
+# ▼ 教師用：予約申請の承認
 @app.route("/request/approve/<int:req_id>", methods=["POST"])
 def approve_request(req_id):
     if not session.get("is_admin"):
@@ -297,7 +411,7 @@ def approve_request(req_id):
     return redirect(url_for("admin"))
 
 
-# ▼ 教師用：予約申請の却下（削除・ログイン必須）
+# ▼ 教師用：予約申請の却下
 @app.route("/request/reject/<int:req_id>", methods=["POST"])
 def reject_request(req_id):
     if not session.get("is_admin"):
@@ -309,7 +423,7 @@ def reject_request(req_id):
     return redirect(url_for("admin"))
 
 
-# ▼ 教師用：直接の予約登録処理（ログイン必須）
+# ▼ 教師用：直接の予約登録処理
 @app.route("/reserve", methods=["POST"])
 def add_reservation():
     if not session.get("is_admin"):
@@ -363,7 +477,7 @@ def add_reservation():
     return redirect(url_for("admin"))
 
 
-# ▼ 教師用：確定済み予約の取り消し処理（ログイン必須）
+# ▼ 教師用：確定済み予約の取り消し処理
 @app.route("/reserve/delete/<int:res_id>", methods=["POST"])
 def delete_reservation(res_id):
     if not session.get("is_admin"):
@@ -375,7 +489,7 @@ def delete_reservation(res_id):
     return redirect(url_for("admin"))
 
 
-# ▼ 教室・機材の新規登録処理（ログイン必須）
+# ▼ 教室・機材の新規登録処理
 @app.route("/add", methods=["POST"])
 def add_item():
     if not session.get("is_admin"):
@@ -388,18 +502,20 @@ def add_item():
 
     if name and category and asset_code:
         next_id = max([item["id"] for item in ITEMS], default=0) + 1
-        ITEMS.append({
+        new_item = {
             "id": next_id,
             "name": name,
             "category": category,
             "asset_code": asset_code,
             "status": "利用可能",
             "note": note,
-        })
+        }
+        ITEMS.append(new_item)
+        add_history(new_item, "新規登録", "台帳に新規登録")
     return redirect(url_for("admin"))
 
 
-# ▼ 教室・機材の編集画面表示・更新処理（ログイン必須）
+# ▼ 教室・機材の編集画面表示・更新処理
 @app.route("/edit/<int:item_id>", methods=["GET", "POST"])
 def edit_item(item_id):
     if not session.get("is_admin"):
@@ -425,7 +541,7 @@ def edit_item(item_id):
     return render_template("edit.html", item=target)
 
 
-# ▼ 教室・機材の削除処理（ログイン必須）
+# ▼ 教室・機材の削除処理
 @app.route("/delete/<int:item_id>", methods=["POST"])
 def delete_item(item_id):
     if not session.get("is_admin"):
