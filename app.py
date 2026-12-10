@@ -73,14 +73,76 @@ def has_conflict(item_id, date, start_time, end_time):
     return None
 
 
-# ▼ 学生用画面（空き状況確認・予約申請・一覧閲覧のみ）
+def filter_items(args):
+    """検索条件（キーワード・カテゴリ・ステータス・利用予定日時）で教室・機材を絞り込む"""
+    keyword = args.get("keyword", "").strip()
+    category = args.get("category", "").strip()
+    status = args.get("status", "").strip()
+    search_date = args.get("search_date", "").strip()
+    search_start = args.get("search_start", "").strip()
+    search_end = args.get("search_end", "").strip()
+
+    filters = {
+        "keyword": keyword,
+        "category": category,
+        "status": status,
+        "search_date": search_date,
+        "search_start": search_start,
+        "search_end": search_end,
+        "date_error": None,
+    }
+
+    # 日時指定のバリデーション
+    use_datetime_filter = False
+    if search_date or search_start or search_end:
+        if not (search_date and search_start and search_end):
+            filters["date_error"] = "日時で空き検索する場合は「利用日・開始時刻・終了時刻」をすべて指定してください。"
+        elif search_start >= search_end:
+            filters["date_error"] = "空き検索の終了時刻は開始時刻より後の時間を指定してください。"
+        else:
+            use_datetime_filter = True
+
+    filtered = []
+    kw_lower = keyword.lower()
+
+    for item in ITEMS:
+        # キーワード検索（名称・管理番号・備考）
+        if kw_lower:
+            target_text = f"{item['name']} {item['asset_code']} {item['note']}".lower()
+            if kw_lower not in target_text:
+                continue
+
+        # カテゴリ絞り込み
+        if category and item["category"] != category:
+            continue
+
+        # 現在のステータス絞り込み
+        if status and item["status"] != status:
+            continue
+
+        # 利用予定日時による空き絞り込み（メンテ中および確定予約との重複を除外）
+        if use_datetime_filter:
+            if item["status"] == "メンテナンス中":
+                continue
+            if has_conflict(item["id"], search_date, search_start, search_end):
+                continue
+
+        filtered.append(item)
+
+    return filtered, filters
+
+
+# ▼ 学生用画面（空き状況確認・絞り込み検索・予約申請・一覧閲覧）
 @app.route("/")
 def index():
+    filtered_items, filters = filter_items(request.args)
     sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
     return render_template(
         "index.html",
-        items=ITEMS,
+        items=filtered_items,
+        all_items=ITEMS,
+        filters=filters,
         requests=sorted_requests,
         reservations=sorted_reservations,
     )
@@ -112,11 +174,14 @@ def logout():
 def admin():
     if not session.get("is_admin"):
         return redirect(url_for("login"))
+    filtered_items, filters = filter_items(request.args)
     sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
     return render_template(
         "admin.html",
-        items=ITEMS,
+        items=filtered_items,
+        all_items=ITEMS,
+        filters=filters,
         requests=sorted_requests,
         reservations=sorted_reservations,
     )
@@ -203,7 +268,6 @@ def approve_request(req_id):
     if target_req is None:
         return redirect(url_for("admin"))
 
-    # 承認する瞬間に別の確定予約と重なっていないか最終チェック
     conflict = has_conflict(
         target_req["item_id"],
         target_req["date"],

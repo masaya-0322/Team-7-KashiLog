@@ -105,6 +105,23 @@ h2 {
   margin-bottom: 12px;
 }
 
+.section-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.section-header-flex h2 {
+  margin-bottom: 0;
+}
+
+.count-text {
+  font-size: 13px;
+  color: #666;
+  font-weight: bold;
+}
+
 .form-note {
   margin: -4px 0 12px 0;
   font-size: 13px;
@@ -224,6 +241,15 @@ th {
   padding: 9px 16px;
   font-size: 14px;
   color: #555;
+}
+
+/* 絞り込み検索パネル */
+.filter-section {
+  background-color: #f0f4f8;
+  padding: 16px;
+  border-radius: 6px;
+  border: 1px solid #d2e3fc;
+  margin-bottom: 16px;
 }
 
 /* 新規登録・編集・予約フォーム */
