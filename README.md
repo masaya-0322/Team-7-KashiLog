@@ -47,6 +47,7 @@ Team-7-KashiLog/
     ├── login.html      # 教師用ログイン画面
     └── edit.html       # 教室・機材情報の編集画面
 
+
 ```bash
 pip install -r requirements.txt
 python app.py
