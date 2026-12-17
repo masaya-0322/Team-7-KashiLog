@@ -1,7 +1,13 @@
 from datetime import datetime, timezone, timedelta
+from functools import wraps
+from itertools import chain
+from threading import Lock
+
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 
 app = Flask(__name__)
+app.config["MONTHLY_RESERVATION_LIMIT"] = 3
+reservation_lock = Lock()
 app.secret_key = "kashilog-secret-key"
 
 ADMIN_PASSWORD = "admin123"
@@ -162,6 +168,36 @@ def is_ten_minute_step(time_str):
         return False
 
 
+def reservation_update(view):
+    """同時申請でも上限の確認から登録までを一度に処理する。"""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        with reservation_lock:
+            return view(*args, **kwargs)
+    return wrapped
+
+
+def monthly_limit_error(user_name, date, approving=None):
+    """利用月の申請と確定予約を合算し、承認対象だけは重複計上しない。"""
+    try:
+        if datetime.strptime(date, "%Y-%m-%d").date().isoformat() != date:
+            return "利用日はYYYY-MM-DD形式で入力してください。"
+    except ValueError:
+        return "正しい利用日を入力してください。"
+
+    month = date[:7]
+    name = "".join(user_name.split())
+    count = sum(
+        1 for r in chain(RESERVATIONS, RESERVATION_REQUESTS)
+        if r is not approving and r["date"][:7] == month
+        and "".join(r["user_name"].split()) == name
+    )
+    limit = app.config["MONTHLY_RESERVATION_LIMIT"]
+    if count >= limit:
+        return f"{month} の予約は承認待ちを含めて1人{limit}点までです。"
+    return None
+
+
 def has_conflict(item_id, date, start_time, end_time):
     """確定済みの予約と時間帯が重複しているか判定する"""
     for r in RESERVATIONS:
@@ -318,6 +354,7 @@ def change_status(item_id):
 
 # ▼ 学生用：予約申請の登録処理
 @app.route("/request_reserve", methods=["POST"])
+@reservation_update
 def request_reservation():
     item_id_str = request.form.get("item_id", "")
     user_name = request.form.get("user_name", "").strip()
@@ -348,6 +385,11 @@ def request_reservation():
         flash(f"「{target_item['name']}」は現在メンテナンス中のため申請できません。", "error")
         return redirect(url_for("index"))
 
+    error = monthly_limit_error(user_name, date)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("index"))
+
     conflict = has_conflict(item_id, date, start_time, end_time)
     if conflict:
         flash(
@@ -373,6 +415,7 @@ def request_reservation():
 
 # ▼ 教師用：予約申請の承認
 @app.route("/request/approve/<int:req_id>", methods=["POST"])
+@reservation_update
 def approve_request(req_id):
     if not session.get("is_admin"):
         return redirect(url_for("login"))
@@ -380,6 +423,11 @@ def approve_request(req_id):
     global RESERVATION_REQUESTS
     target_req = next((r for r in RESERVATION_REQUESTS if r["id"] == req_id), None)
     if target_req is None:
+        return redirect(url_for("admin"))
+
+    error = monthly_limit_error(target_req["user_name"], target_req["date"], approving=target_req)
+    if error:
+        flash(error, "error")
         return redirect(url_for("admin"))
 
     conflict = has_conflict(
@@ -413,6 +461,7 @@ def approve_request(req_id):
 
 # ▼ 教師用：予約申請の却下
 @app.route("/request/reject/<int:req_id>", methods=["POST"])
+@reservation_update
 def reject_request(req_id):
     if not session.get("is_admin"):
         return redirect(url_for("login"))
@@ -425,6 +474,7 @@ def reject_request(req_id):
 
 # ▼ 教師用：直接の予約登録処理
 @app.route("/reserve", methods=["POST"])
+@reservation_update
 def add_reservation():
     if not session.get("is_admin"):
         return redirect(url_for("login"))
@@ -454,6 +504,11 @@ def add_reservation():
         flash("選択された教室・機材が見つかりません。", "error")
         return redirect(url_for("admin"))
 
+    error = monthly_limit_error(user_name, date)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("admin"))
+
     conflict = has_conflict(item_id, date, start_time, end_time)
     if conflict:
         flash(
@@ -479,6 +534,7 @@ def add_reservation():
 
 # ▼ 教師用：確定済み予約の取り消し処理
 @app.route("/reserve/delete/<int:res_id>", methods=["POST"])
+@reservation_update
 def delete_reservation(res_id):
     if not session.get("is_admin"):
         return redirect(url_for("login"))

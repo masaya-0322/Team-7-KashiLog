@@ -123,6 +123,7 @@
         <!-- ▼ 教師用：直接の予約登録フォーム -->
         <section id="direct-reserve-section" class="form-section">
           <h2>利用予約の直接登録（教師用）</h2>
+          <p class="form-note">利用日を基準に、承認待ちと確定済みを合わせて1人につき月{{ config.MONTHLY_RESERVATION_LIMIT }}点まで予約できます。</p>
           <form action="/reserve" method="post" class="add-form">
             <div class="form-row">
               <label>

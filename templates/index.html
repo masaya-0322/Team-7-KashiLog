@@ -140,6 +140,7 @@
         <section id="request-section" class="form-section">
           <h2>利用予約の申請</h2>
           <p class="form-note">※ 送信後、教師が承認すると下の「確定済みの予約一覧」に反映されます。</p>
+          <p class="form-note">利用日を基準に、承認待ちと確定済みを合わせて1人につき月{{ config.MONTHLY_RESERVATION_LIMIT }}点まで予約できます。</p>
           <form action="/request_reserve" method="post" class="add-form">
             <div class="form-row">
               <label>
