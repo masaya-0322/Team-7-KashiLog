@@ -11,7 +11,16 @@ JST = timezone(timedelta(hours=9))
 ITEMS = [
     {"id": 1, "name": "第1スタジオ", "category": "教室", "asset_code": "RM-01", "status": "利用可能", "note": "防音・収録対応"},
     {"id": 2, "name": "Sony FX3", "category": "カメラ", "asset_code": "CAM-01", "status": "利用可能", "note": "バッテリー2個付き"},
-    {"id": 3, "name": "MacBook Pro 16", "category": "PC", "asset_code": "PC-01", "status": "貸し出し中", "note": "動画編集ソフト入"},
+    {
+        "id": 3,
+        "name": "MacBook Pro 16",
+        "category": "PC",
+        "asset_code": "PC-01",
+        "status": "貸し出し中",
+        "note": "動画編集ソフト入",
+        "borrower": "山田 太郎",
+        "due_at": datetime(2026, 12, 10, 17, 0, tzinfo=JST),
+    },
     {"id": 4, "name": "Zoom H6 レコーダー", "category": "収録機材", "asset_code": "REC-01", "status": "メンテナンス中", "note": "マイク端子点検中"},
 ]
 
@@ -107,6 +116,22 @@ def add_history(item, action, detail):
         "detail": detail,
         "timestamp": now_str,
     })
+
+
+def is_overdue(item, now=None):
+    """貸し出し中の機材が返却予定日時を超過しているか判定する"""
+    due_at = item.get("due_at")
+    if item["status"] != "貸し出し中" or due_at is None:
+        return False
+    return due_at < (now or datetime.now(JST))
+
+
+def parse_due_at(value):
+    """datetime-local形式の返却予定日時を日本時間のdatetimeに変換する"""
+    try:
+        return datetime.strptime(value, "%Y-%m-%dT%H:%M").replace(tzinfo=JST)
+    except ValueError:
+        return None
 
 
 def filter_history(args):
@@ -275,9 +300,13 @@ def admin():
     filtered_history, history_filters = filter_history(request.args)
     sorted_requests = sorted(RESERVATION_REQUESTS, key=lambda r: (r["date"], r["start_time"]))
     sorted_reservations = sorted(RESERVATIONS, key=lambda r: (r["date"], r["start_time"]))
+    admin_items = [
+        {**item, "is_overdue": is_overdue(item)}
+        for item in filtered_items
+    ]
     return render_template(
         "admin.html",
-        items=filtered_items,
+        items=admin_items,
         all_items=ITEMS,
         filters=filters,
         requests=sorted_requests,
@@ -297,17 +326,28 @@ def change_status(item_id):
     new_status = request.form.get("status")
     for item in ITEMS:
         if item["id"] == item_id and new_status in ["利用可能", "貸し出し中", "メンテナンス中"]:
+            borrower = request.form.get("borrower", "").strip()
+            due_at = parse_due_at(request.form.get("due_at", ""))
+            if new_status == "貸し出し中" and (not borrower or due_at is None):
+                flash("貸出時は借用者名と有効な返却予定日時を入力してください。", "error")
+                return redirect(url_for("admin"))
+
             old_status = item["status"]
             item["status"] = new_status
 
             if new_status == "貸し出し中":
+                item["borrower"] = borrower
+                item["due_at"] = due_at
                 action = "貸し出し"
-            elif new_status == "メンテナンス中":
-                action = "メンテナンス開始"
-            elif old_status == "メンテナンス中" and new_status == "利用可能":
-                action = "メンテナンス完了"
             else:
-                action = "返却"
+                item["borrower"] = None
+                item["due_at"] = None
+                if new_status == "メンテナンス中":
+                    action = "メンテナンス開始"
+                elif old_status == "メンテナンス中" and new_status == "利用可能":
+                    action = "メンテナンス完了"
+                else:
+                    action = "返却"
 
             add_history(item, action, f"ステータスを「{old_status}」から「{new_status}」に変更")
             flash(f"「{item['name']}」を{new_status}に変更しました（履歴に記録済み）。", "success")
@@ -509,6 +549,8 @@ def add_item():
             "asset_code": asset_code,
             "status": "利用可能",
             "note": note,
+            "borrower": None,
+            "due_at": None,
         }
         ITEMS.append(new_item)
         add_history(new_item, "新規登録", "台帳に新規登録")

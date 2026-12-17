@@ -266,6 +266,19 @@ th {
   color: #1a73e8;
 }
 
+.badge.overdue {
+  background-color: #c5221f;
+  color: #fff;
+}
+
+.checkout-form input {
+  min-width: 130px;
+  padding: 5px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
 .disabled-text,
 .empty-text {
   color: #888;
