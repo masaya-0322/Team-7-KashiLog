@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime, timezone, timedelta
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 
@@ -6,6 +7,7 @@ app.secret_key = "kashilog-secret-key"
 
 ADMIN_PASSWORD = "admin123"
 JST = timezone(timedelta(hours=9))
+status_lock = threading.Lock()
 
 # 仮データ（教室・機材）
 ITEMS = [
@@ -323,16 +325,30 @@ def change_status(item_id):
     if not session.get("is_admin"):
         return redirect(url_for("login"))
 
+    # 同時に送信された貸出でも、状態の確認から履歴の記録までを一括で行う。
+    with status_lock:
+        return update_item_status(item_id)
+
+
+def update_item_status(item_id):
     new_status = request.form.get("status")
     for item in ITEMS:
         if item["id"] == item_id and new_status in ["利用可能", "貸し出し中", "メンテナンス中"]:
-            borrower = request.form.get("borrower", "").strip()
-            due_at = parse_due_at(request.form.get("due_at", ""))
-            if new_status == "貸し出し中" and (not borrower or due_at is None):
-                flash("貸出時は借用者名と有効な返却予定日時を入力してください。", "error")
-                return redirect(url_for("admin"))
-
             old_status = item["status"]
+            if new_status == "貸し出し中":
+                if old_status != "利用可能":
+                    flash("現在この機材は貸し出せません。最新の状態を確認してください。", "error")
+                    return redirect(url_for("admin"))
+
+                borrower = request.form.get("borrower", "").strip()
+                due_at = parse_due_at(request.form.get("due_at", ""))
+                if not borrower or due_at is None:
+                    flash("貸出時は借用者名と有効な返却予定日時を入力してください。", "error")
+                    return redirect(url_for("admin"))
+                if due_at <= datetime.now(JST):
+                    flash("返却予定日時は現在より後の日時を指定してください。", "error")
+                    return redirect(url_for("admin"))
+
             item["status"] = new_status
 
             if new_status == "貸し出し中":
